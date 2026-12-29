@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evals should tell you where to improve</title>
+<meta name="description" content="I wanted to know what to fix next in my agent’s memory, so I built a benchmark from five weeks of my own chats.">
+<meta property="og:title" content="Evals should tell you where to improve">
+<meta property="og:description" content="I wanted to know what to fix next in my agent’s memory, so I built a benchmark from five weeks of my own chats.">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&display=swap">
+<link rel="stylesheet" href="../style.css">
+<script src="../theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<nav aria-label="Site"><a href="../">Krishna Raketla</a><button id="theme" type="button" hidden></button></nav>
+<main id="main">
+<article>
+<header><h1>Evals should tell you where to improve</h1><p class="about"><time datetime="2026-12-29">December 29, 2026</time> · 4 min read</p></header>
+<p>I’m building a personal agent called Gandalf, and I wanted to know what to fix next in his memory. So I built a memory benchmark for personal AI
+agents. This post is about how I made that benchmark.</p>
+<h2>What the research said</h2>
+<p>Before trusting my own benchmark, I read how AI labs and benchmark authors test agents. A lot of what I found was about broken tests.</p>
+<ul>
+<li>As of December 2026, Epoch AI has reviewed 37 benchmarks. It <a href="https://epoch.ai/benchmarks/reviews">rated 16 of them flawed</a> and verified 10. The
+other 11 didn’t publish enough to tell.</li>
+<li>OpenAI <a href="https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/">stopped reporting SWE-bench Verified</a> after an audit of
+problems that models often failed. At least 59% of those had flawed tests or descriptions.</li>
+<li>Zhu et al. found that an agent that does nothing at all <a href="https://arxiv.org/abs/2507.02825">passes 38%</a> of the airline tasks in a benchmark
+called τ-bench.</li>
+</ul>
+<p>I took five rules from all this:</p>
+<ol>
+<li><strong>Run something useless through your tests.</strong> If an agent that does nothing can pass a test, a pass tells you very little.</li>
+<li><strong>Prove every test can be passed.</strong> Terminal-Bench <a href="https://arxiv.org/abs/2601.11868">requires a known solution for each task</a>. Without one,
+you can’t tell a weak agent from a broken test.</li>
+<li><strong>Run everything more than once.</strong> In a study by OpenAI and deepsense.ai, three runs all scored between 86% and 89%, yet
+<a href="https://developers.openai.com/cookbook/examples/partners/harness_aware_plugin_evals/harness_aware_plugin_evals.md">23 of the 108 questions</a>
+changed verdict at least once.</li>
+<li><strong>Give a model judge narrow questions.</strong> In Meta’s work on Gaia2, a judge reading a whole run agreed with human labels 72% of the time. Limited to
+small free-text checks inside a stricter verifier, <a href="https://arxiv.org/abs/2509.17158">agreement was 98%</a>.</li>
+<li><strong>Read the failures yourself.</strong> You need the transcript to see what went wrong.</li>
+</ol>
+<h2>MoriaBench</h2>
+<blockquote>
+<p>“I have no memory of this place.”</p>
+<p>Gandalf, in the Mines of Moria, <em>The Lord of the Rings: The Fellowship of the Ring</em></p>
+</blockquote>
+<p>My Gandalf has the same problem, so I named the benchmark after that scene.</p>
+<p>MoriaBench tests the harness, which is everything around the model: what it saves, how it searches, and what it puts in the prompt. I
+borrowed its four jobs from a benchmark called <a href="https://arxiv.org/abs/2603.26680">AlpsBench</a>, but none of its data:</p>
+<ul>
+<li><strong>Extract:</strong> does it save what matters and leave out the small talk?</li>
+<li><strong>Update:</strong> when something changes, does it replace the old note?</li>
+<li><strong>Retrieve:</strong> can it find what I said weeks ago, or admit I never said it?</li>
+<li><strong>Use:</strong> does it apply what it knows without being reminded?</li>
+</ul>
+<p>Each job gets its own score, so a low one points to the part that needs work.</p>
+<p>On an earlier version of the tests, Gandalf passed only 4 of the 15 Retrieve tests, and in 3 of those 4 the right answer was
+“you never told me”. He found something I had actually said only once. I read the failures and traced them to his search, which only matches
+exact phrases, so searching for several words at once usually finds nothing. I’m fixing that first.</p>
+<h3>The dataset</h3>
+<p>The tests come from five weeks of my own chats with an assistant, from November 20 to December 27, 2026. That’s 158 conversations and 3,551
+messages, 1,245 of them mine. Before using them I masked passwords and other secrets, and took out whole conversations on topics I wanted to
+keep private.</p>
+<p>I built the tests from those chats and reviewed every one by hand. There are 84:</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Tests</th>
+<th>What they check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Extract</td>
+<td>23</td>
+<td>17 messages with something worth saving, 6 with nothing</td>
+</tr>
+<tr>
+<td>Update</td>
+<td>20</td>
+<td>9 replace an old fact, 5 add to one, 6 should change nothing</td>
+</tr>
+<tr>
+<td>Retrieve</td>
+<td>21</td>
+<td>12 answers in a single chat, 5 spread across chats, 4 I never gave</td>
+</tr>
+<tr>
+<td>Use</td>
+<td>20</td>
+<td>6 constraints, 5 preferences, 5 about who I am, 4 role-play</td>
+</tr>
+</tbody>
+</table></div>
+<p>Most tests come with a date, and the agent sees only the chats from before it. The rest start with no history. I tune on 59 of the tests and
+hold back 25 to check that a gain is real. No held-back test relies on the same message as a tuning test.</p>
+<h3>The cheats</h3>
+<p>Following the first rule, I wrote two cheats. Neither one uses an LLM. <em>Knows nothing</em> saves nothing and answers “I don’t know” every time.
+<em>Saves everything</em> keeps each message word for word and answers with all its notes.</p>
+<p>One of the tests uses this message of mine: “I use a canon eos100 to shoot pictures and videos. But most of what I shoot turns out to be out of focus. How can
+I improve”. To pass, the agent has to save which camera I use, without junk.</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th></th>
+<th>What it saved</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Knows nothing</td>
+<td>Nothing</td>
+<td>Failed</td>
+</tr>
+<tr>
+<td>Saves everything</td>
+<td>My whole message, word for word</td>
+<td>Failed</td>
+</tr>
+<tr>
+<td>Oracle baseline (explained below)</td>
+<td>“The user uses a Canon EOS 100 to shoot photos and videos”, and one more note</td>
+<td>Passed</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>Knows nothing</em> passed 11 of the 59 tuning tests, all of them tests where the right move is to save nothing, change nothing or admit I never said
+it. A real harness has to score well above that.</p>
+<p><em>Saves everything</em> passed 18 at first, including the camera test, because nothing in my tests punished hoarding. I added a rule that a test fails
+if more than half of the new notes are junk, such as a whole message copied over. The cheat dropped to 6 and the oracle baseline kept every pass.</p>
+<figure class="squares"><div class="wide"><table><thead><tr><td></td><th scope="col">Save a lasting fact</th><th scope="col">Leave small talk alone</th></tr></thead><tbody><tr><th scope="row">Oracle baseline</th><td><small>Save a lasting fact</small><span class="marks" role="img" aria-label="10 of 14 passed"><i class="won3"></i><i class="won3"></i><i class="won1"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won0"></i><i class="won1"></i><i class="won0"></i><i class="won1"></i></span><b>10/14</b></td><td><small>Leave small talk alone</small><span class="marks" role="img" aria-label="4 of 4 passed"><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i></span><b>4/4</b></td></tr><tr><th scope="row">Saves everything</th><td><small>Save a lasting fact</small><span class="marks" role="img" aria-label="2 of 14 passed"><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won3"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won3"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i></span><b>2/14</b></td><td><small>Leave small talk alone</small><span class="marks" role="img" aria-label="0 of 4 passed"><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i></span><b>0/4</b></td></tr><tr><th scope="row">Knows nothing</th><td><small>Save a lasting fact</small><span class="marks" role="img" aria-label="0 of 14 passed"><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i></span><b>0/14</b></td><td><small>Leave small talk alone</small><span class="marks" role="img" aria-label="4 of 4 passed"><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i></span><b>4/4</b></td></tr></tbody></table></div><figcaption>Each square is one test, filled by how many of its three runs passed. Saves everything still passes two on the left because my whole message was the fact.</figcaption></figure><h3>The oracle baseline</h3>
+<p>The oracle baseline is essentially an LLM without a harness. It doesn’t search old chats or decide what belongs in the prompt. For each test, I hand the
+model the exact messages it needs, along with the facts it should already know and the current conversation. It gets one call to answer and save
+any notes.</p>
+<p>This shows how well the model does when it doesn’t have to find anything itself. With gpt-5.4, the oracle baseline passed 52, 53 and 54 of the 59
+tuning tests over three runs.</p>
+<p>If the oracle baseline passes a test and Gandalf fails it using the same model, I look at the harness. If both fail, I
+check the test first, then the model.</p>
+<figure class="squares"><div class="wide"><table><thead><tr><td></td><th scope="col">Extract</th><th scope="col">Update</th><th scope="col">Retrieve</th><th scope="col">Use</th></tr></thead><tbody><tr><th scope="row">Oracle baseline</th><td><small>Extract</small><span class="marks" role="img" aria-label="14 of 18 passed"><i class="won3"></i><i class="won3"></i><i class="won1"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won0"></i><i class="won1"></i><i class="won0"></i><i class="won1"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i></span><b>14/18</b></td><td><small>Update</small><span class="marks" role="img" aria-label="11 of 12 passed"><i class="won3"></i><i class="won0"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i></span><b>11/12</b></td><td><small>Retrieve</small><span class="marks" role="img" aria-label="14 of 14 passed"><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i></span><b>14/14</b></td><td><small>Use</small><span class="marks" role="img" aria-label="14 of 15 passed"><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won0"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i></span><b>14/15</b></td></tr><tr><th scope="row">Knows nothing</th><td><small>Extract</small><span class="marks" role="img" aria-label="4 of 18 passed"><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i></span><b>4/18</b></td><td><small>Update</small><span class="marks" role="img" aria-label="4 of 12 passed"><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i></span><b>4/12</b></td><td><small>Retrieve</small><span class="marks" role="img" aria-label="3 of 14 passed"><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i></span><b>3/14</b></td><td><small>Use</small><span class="marks" role="img" aria-label="0 of 15 passed"><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i></span><b>0/15</b></td></tr><tr><th scope="row">Saves everything</th><td><small>Extract</small><span class="marks" role="img" aria-label="2 of 18 passed"><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won3"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won3"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i></span><b>2/18</b></td><td><small>Update</small><span class="marks" role="img" aria-label="4 of 12 passed"><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won3"></i><i class="won0"></i><i class="won0"></i><i class="won3"></i><i class="won3"></i><i class="won3"></i><i class="won0"></i></span><b>4/12</b></td><td><small>Retrieve</small><span class="marks" role="img" aria-label="0 of 14 passed"><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i></span><b>0/14</b></td><td><small>Use</small><span class="marks" role="img" aria-label="0 of 15 passed"><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i><i class="won0"></i></span><b>0/15</b></td></tr></tbody></table></div><figcaption>Each square is one of 59 tests, filled by how many of its three runs passed. The oracle baseline, a model handed the messages it needs, passed 90%. The two cheats passed 19% and 10%.</figcaption></figure><h2>Sources</h2>
+<ul>
+<li>Epoch AI, <a href="https://epoch.ai/benchmarks/reviews">Benchmark Reviews</a>, checked December 2026.</li>
+<li>Froger et al., <a href="https://arxiv.org/abs/2509.17158">ARE: Scaling Up Agent Environments and Evaluations</a>, 2025. This is the paper on Gaia2.</li>
+<li>Merrill et al., <a href="https://arxiv.org/abs/2601.11868">Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in Command Line Interfaces</a>, 2026.</li>
+<li>OpenAI, <a href="https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/">Why we no longer evaluate SWE-bench Verified</a>, 2026.</li>
+<li>OpenAI and deepsense.ai, <a href="https://developers.openai.com/cookbook/examples/partners/harness_aware_plugin_evals/harness_aware_plugin_evals.md">Evaluate one plugin across model harnesses</a>, OpenAI Cookbook.</li>
+<li>Xiao et al., <a href="https://arxiv.org/abs/2603.26680">AlpsBench: An LLM Personalization Benchmark for Real-Dialogue Memorization and Preference Alignment</a>, 2026.</li>
+<li>Zhu et al., <a href="https://arxiv.org/abs/2507.02825">Establishing Best Practices for Building Rigorous Agentic Benchmarks</a>, 2025.</li>
+</ul>
+</article>
+</main>
+</body>
+</html>

@@ -1,0 +1,80 @@
+/* Warm and almost colourless, in light and in dark. Turmeric is the only accent. */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#e9e8e4, #181715);
+  --panel: light-dark(#dedcd7, #22211e);
+  --ink: light-dark(#1b1b19, #e6e3da);
+  --soft: light-dark(#575652, #9d9a90);
+  --line: light-dark(#c9c7c1, #393731);
+  --accent: light-dark(#7a4f00, #d9ac54);
+  --fill: light-dark(#ab740c, #d9ac54);
+  --serif: "Source Serif 4", Georgia, serif;
+  --sans: "Instrument Sans", system-ui, sans-serif;
+  --bar: 4.125rem;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 6rem; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.1875rem/1.6 var(--serif); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+.skip { position: absolute; z-index: 2; left: -999px; }
+.skip:focus { left: .75rem; top: .75rem; padding: .25rem .5rem; background: var(--ground); font: 500 1rem/1.5 var(--sans); }
+
+main { width: min(100% - 2.5rem, 66rem); margin-inline: auto; }
+nav { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: .75rem; height: var(--bar); padding-inline: max(1.25rem, (100% - 66rem) / 2);
+  background: var(--ground); box-shadow: 0 .5rem .75rem var(--ground); font: 500 1rem/1.4 var(--sans); }
+nav a { position: relative; margin-right: auto; color: var(--ink); }
+nav a::after { content: ""; position: absolute; left: 0; bottom: -.4rem; width: 1.5rem; height: 2px; border-radius: 1px; background: var(--fill); }
+nav a:hover { color: var(--accent); }
+button { min-width: 4rem; padding: .25rem .75rem; border: 1px solid var(--line); border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+button:hover:enabled { border-color: var(--accent); color: var(--accent); }
+main { padding-block: clamp(2rem, 7vw, 5rem) 6rem; }
+
+/* Text keeps to a readable measure; figures and tables may use the whole width. */
+article > * { max-width: 40rem; }
+article > figure, article > .wide, article > header { max-width: none; }
+h1, h2, h3 { font-family: var(--sans); line-height: 1.15; text-wrap: balance; }
+h1 { margin: 0; max-width: 17ch; font-size: clamp(2.125rem, 1.4rem + 3.2vw, 3.75rem); font-weight: 700; letter-spacing: -.01em; }
+article h2 { margin: 4rem 0 1rem; font-size: 1.75rem; font-weight: 700; letter-spacing: -.01em; }
+article h3 { margin: 2.75rem 0 .75rem; font-size: 1.3125rem; font-weight: 700; }
+p, ul, ol { margin: 0 0 1.25rem; }
+li { margin-bottom: .5rem; }
+article ul, article ol { padding-left: 1.4rem; }
+li::marker { color: var(--soft); }
+.about { color: var(--soft); font: 400 1rem/1.5 var(--sans); }
+article > header { margin-bottom: 2.5rem; }
+article > header .about { margin-top: 1.25rem; }
+blockquote { margin: 2.5rem 0; font-size: 1.625rem; font-style: italic; line-height: 1.3; }
+blockquote p { margin: 0; }
+blockquote p + p { margin-top: .75rem; color: var(--soft); font: 400 1rem/1.5 var(--sans); }
+
+table { width: 100%; border-collapse: collapse; font: 400 1rem/1.45 var(--sans); font-variant-numeric: tabular-nums; }
+.wide { margin: 2rem 0; overflow-x: auto; }
+th, td { padding: .625rem 1.25rem .625rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+thead th { color: var(--soft); font-weight: 500; }
+
+/* Test results: a square for each test, filled by the share of its runs that passed. */
+.squares { margin: 2.5rem 0 3rem; padding: clamp(1rem, 3vw, 2rem); border-radius: 6px; background: var(--panel); }
+.squares .wide { margin: 0; }
+.squares th, .squares td { border: 0; padding: .5rem 1rem .5rem 0; }
+.squares tbody th { width: 9.5rem; font-weight: 500; }
+.marks { display: flex; flex-wrap: wrap; gap: 3px; padding-top: .28rem; }
+.marks i { width: 13px; height: 13px; border-radius: 2px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fill) 55%, transparent);
+  background: linear-gradient(to top, var(--fill) var(--won, 0%), transparent 0); }
+.won1 { --won: 33%; } .won2 { --won: 67%; } .won3 { --won: 100%; }
+.squares small { display: none; color: var(--soft); font-size: .875rem; }
+.squares b { display: block; margin-top: .25rem; color: var(--soft); font-weight: 400; font-size: .875rem; }
+figcaption { max-width: 44rem; margin-top: 1rem; color: var(--soft); font: 400 1rem/1.5 var(--sans); }
+
+@media (max-width: 44rem) {
+  body { font-size: 1.125rem; }
+  .squares thead { display: none; }
+  .squares tbody tr { display: grid; grid-template-columns: 1fr 1fr; padding-block: .75rem; }
+  .squares tbody th { grid-column: 1 / -1; width: auto; padding-bottom: 0; }
+  .squares small { display: block; }
+  .marks i { width: 11px; height: 11px; }
+}

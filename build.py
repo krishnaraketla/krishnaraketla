@@ -1,0 +1,93 @@
+# /// script
+# dependencies = ["markdown-it-py"]
+# ///
+"""Turns posts/*.md into the site in docs/, which GitHub Pages serves. Run it with: uv run build.py"""
+
+import re
+import shutil
+from datetime import date
+from html import escape
+from pathlib import Path
+from string import Template
+
+from markdown_it import MarkdownIt
+
+from months import months
+
+HERE = Path(__file__).parent
+SITE = HERE / "docs"
+PAGE = Template((HERE / "page.html").read_text())
+
+
+def squares(text: str) -> str:
+    """A figure of test results. The first line names the columns, the next is the caption, and each row is a name with, for each test, how many
+    of three runs passed: "Oracle baseline | 3330 3321"."""
+    head, caption, *rows = text.strip().splitlines()
+    cells = "".join(f'<th scope="col">{escape(name.strip())}</th>' for name in head.split("|"))
+    body = ""
+    for row in rows:
+        name, groups = row.split("|")
+        body += f'<tr><th scope="row">{escape(name.strip())}</th>'
+        for title, group in zip(head.split("|"), groups.split()):
+            passed = f"{sum(map(int, group)) / 3:.1f}".removesuffix(".0")
+            marks = "".join(f'<i class="won{runs}"></i>' for runs in group)
+            body += f'<td><small>{escape(title.strip())}</small><span class="marks" role="img" aria-label="{passed} of {len(group)} passed">{marks}</span><b>{passed}/{len(group)}</b></td>'
+        body += "</tr>"
+    return f'<figure class="squares"><table><thead><tr><td></td>{cells}</tr></thead><tbody>{body}</tbody></table><figcaption>{escape(caption)}</figcaption></figure>'
+
+
+def fence(self, tokens, at, options, env) -> str:
+    token = tokens[at]
+    return squares(token.content) if token.info == "squares" else f"<pre><code>{escape(token.content)}</code></pre>"
+
+
+markdown = MarkdownIt("commonmark", {"typographer": True}).enable(["table", "smartquotes", "replacements"])
+markdown.add_render_rule("fence", fence)
+
+
+def minutes(html: str) -> int:
+    """Reading time at 230 words a minute, counting only the prose: no link addresses, tables, figures or list of sources."""
+    prose = re.sub(r"<(figure|table|pre).*?</\1>|<[^>]+>", " ", html.split("<h2>Sources</h2>")[0], flags=re.S)
+    return max(1, round(len(prose.split()) / 230))
+
+
+def read(file: Path) -> dict:
+    """A post: "title:", "date:" and "summary:" lines, a blank line, then Markdown."""
+    head, body = file.read_text().split("\n\n", 1)
+    post = dict(line.split(": ", 1) for line in head.splitlines())
+    html = markdown.render(body).replace("<table>", '<div class="wide"><table>').replace("</table>", "</table></div>")
+    day = date.fromisoformat(post["date"])
+    shown = re.findall(r'<figure class="squares">.*?</figure>', html, re.S)[-1:] or re.findall(r"<p>.*?</p>", html, re.S)[:1]
+    return {**post, "slug": file.stem, "html": html, "shown": "".join(shown), "minutes": minutes(html),
+            "day": day, "when": f'<time datetime="{day}">{day:%B} {day.day}, {day.year}</time>'}
+
+
+def write(path: Path, root: str, title: str, summary: str, body: str, tools: str = "") -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(PAGE.substitute(root=root, title=escape(title), summary=escape(summary), body=body, tools=tools))
+
+
+def main() -> None:
+    shutil.rmtree(SITE, ignore_errors=True)
+    posts = sorted((read(file) for file in (HERE / "posts").glob("*.md")), key=lambda post: post["date"], reverse=True)
+    for post in posts:
+        write(SITE / post["slug"] / "index.html", "../", post["title"], post["summary"], f"""<article>
+<header><h1>{escape(post["title"])}</h1><p class="about">{post["when"]} · {post["minutes"]} min read</p></header>
+{post["html"]}</article>""")
+    entries = "".join(f"""<li><p class="about">{post["when"]} · {post["minutes"]} min read</p>
+<a href="{post["slug"]}/"><h2>{escape(post["title"])}</h2></a>
+<div class="brief"><div><p>{escape(post["summary"])}</p>{post["shown"]}</div></div></li>""" for post in posts)
+    write(SITE / "index.html", "./", "Blog · Krishna Raketla", "Krishna Raketla’s blog.", f"""<link rel="stylesheet" href="home.css">
+<div class="home"><h1>Blog</h1><ol class="posts">{entries}</ol>
+<aside class="calendar" id="calendar" popover aria-label="Posts by date">{months(posts)}
+<p hidden><button type="button">Older</button><button type="button">Newer</button></p></aside></div>
+<script src="calendar.js"></script><script src="fold.js"></script>""",
+          '<button class="dates" type="button" popovertarget="calendar">Calendar</button>')
+    for file in (*HERE.glob("*.css"), *HERE.glob("*.js")):
+        shutil.copy(file, SITE)
+    (SITE / ".nojekyll").touch()
+    print(f"{len(posts)} post(s) in {SITE}")
+
+
+if __name__ == "__main__":
+    main()

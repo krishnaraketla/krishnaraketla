@@ -1,0 +1,52 @@
+/* The front page: the posts, and the calendar beside them. */
+.home { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 3rem 4.5rem; align-items: start; overflow-anchor: none; }
+.home h1 { grid-column: 1 / -1; }
+/* Beside the posts when there is room. When there is not, it drops down from a button in the top bar. */
+.dates { display: none; }
+.calendar { display: block; position: sticky; inset: 6.5rem auto auto; width: auto; margin: 0; padding: 0; border: 0; background: var(--ground); color: var(--ink); overflow: visible; font: 400 1rem/1.45 var(--sans); }
+.calendar caption { padding-bottom: .5rem; font-weight: 700; text-align: left; }
+.calendar th, .calendar td { width: calc(100% / 7); padding: 0; border: 0; color: var(--soft); line-height: 2.125rem; text-align: center; }
+.calendar td button { display: block; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: 3px; background: var(--fill); color: #12110e; font-weight: 700; }
+.calendar td button:hover { background: var(--ink); color: var(--ground); }
+.calendar > p { display: flex; justify-content: space-between; margin: .75rem 0 0; }
+.calendar [hidden] { display: none; }
+.posts { margin: 0; padding: 0; list-style: none; }
+.posts > li { margin: 0; padding-bottom: 4rem; }
+.posts > li + li { padding-top: 4rem; border-top: 1px solid var(--line); }
+.brief { display: grid; }
+.brief > div { min-height: 0; overflow: hidden; }
+.folding .brief { grid-template-rows: 0fr; transition: grid-template-rows 1s cubic-bezier(.45, 0, .2, 1); }
+.folding .open .brief { grid-template-rows: 1fr; }
+.folding .brief > div { visibility: hidden; opacity: 0; transition: opacity .8s, visibility .8s; }
+.folding .open .brief > div { visibility: visible; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .folding .brief, .folding .brief > div { transition: none; } }
+.posts h2 { margin: 0; font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.125rem); font-weight: 700; letter-spacing: -.01em; }
+.posts > li > a { color: var(--ink); }
+.posts a:hover h2 { color: var(--accent); }
+.posts p { max-width: 40rem; margin: 0 0 .5rem; }
+.brief p { margin: .75rem 0 0; }
+.posts .squares { margin: 1.75rem 0 0; }
+
+/* The card a day opens: beside that day where the browser can, and otherwise in the middle of the window. */
+.card { width: min(20rem, 100vw - 2.5rem); padding: 1rem 1.25rem 1.25rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink);
+  box-shadow: 0 8px 24px rgb(0 0 0 / .18); line-height: 1.45; text-align: left; }
+@supports (position-area: bottom) { .card { inset: auto; margin: .5rem 1.25rem; position-area: bottom; position-try-fallbacks: flip-block; } }
+.card p { margin: 0 0 .75rem; }
+.card h3 { margin: 0 0 .5rem; font: 700 1.1875rem/1.25 var(--sans); }
+.card a + h3 { margin-top: 1.25rem; }
+
+@media (max-width: 54rem) {
+  .home { grid-template-columns: minmax(0, 1fr); }
+  .dates { display: block; }
+  .calendar { display: none; position: fixed; inset: var(--bar) 0 auto; padding: 1.25rem max(1.25rem, (100% - 24rem) / 2) 1.5rem; border-bottom: 1px solid var(--line); }
+  .calendar:popover-open { display: block; }
+  .calendar::backdrop { inset: var(--bar) 0 0; background: rgb(0 0 0 / .4); }
+}
+/* On a phone the results go four across and small, so an open post fits the screen. */
+@media (max-width: 44rem) {
+  .posts .squares tbody tr { grid-template-columns: repeat(4, 1fr); padding-block: .25rem; }
+  .posts .squares td { padding: .25rem .5rem .25rem 0; }
+  .posts .marks { gap: 2px; }
+  .posts .marks i { width: 8px; height: 8px; }
+  .posts figcaption { margin-top: .5rem; font-size: .9375rem; line-height: 1.4; }
+}
