@@ -2,5 +2,6 @@
 
 AI Software Engineer in NYC
 
+- Blog: https://krishnaraketla.github.io/krishnaraketla/
 - LinkedIn: https://www.linkedin.com/in/krishna-raketla/
 - Email: krishrak@outlook.com
