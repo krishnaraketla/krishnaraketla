@@ -57,8 +57,9 @@ def read(file: Path) -> dict:
     post = dict(line.split(": ", 1) for line in head.splitlines())
     html = markdown.render(body).replace("<table>", '<div class="wide"><table>').replace("</table>", "</table></div>")
     day = date.fromisoformat(post["date"])
-    shown = re.findall(r'<figure class="squares">.*?</figure>', html, re.S)[-1:] or re.findall(r"<p>.*?</p>", html, re.S)[:1]
-    return {**post, "slug": file.stem, "html": html, "shown": "".join(shown), "minutes": minutes(html),
+    figure = "".join(re.findall(r'<figure class="squares">.*?</figure>', html, re.S)[-1:])
+    opening = "" if figure else re.search(r"<p>.*?</p>", html, re.S)[0]
+    return {**post, "slug": file.stem, "html": html, "figure": figure, "opening": opening, "minutes": minutes(html),
             "day": day, "when": f'<time datetime="{day}">{day:%B} {day.day}, {day.year}</time>'}
 
 
@@ -76,7 +77,8 @@ def main() -> None:
 {post["html"]}</article>""")
     entries = "".join(f"""<li><p class="about">{post["when"]} · {post["minutes"]} min read</p>
 <a href="{post["slug"]}/"><h2>{escape(post["title"])}</h2></a>
-<div class="brief"><div><p>{escape(post["summary"])}</p>{post["shown"]}</div></div></li>""" for post in posts)
+<div class="brief"><div><p>{escape(post["summary"])}</p>{post["opening"]}
+<a class="more" href="{post["slug"]}/" aria-label="Read the post: {escape(post["title"])}">Read the post →</a>{post["figure"]}</div></div></li>""" for post in posts)
     write(SITE / "index.html", "./", "Blog · Krishna Raketla", "Krishna Raketla’s blog.", f"""<link rel="stylesheet" href="home.css">
 <div class="home"><h1>Blog</h1><ol class="posts">{entries}</ol>
 <aside class="calendar" id="calendar" popover aria-label="Posts by date">{months(posts)}

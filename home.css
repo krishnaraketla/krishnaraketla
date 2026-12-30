@@ -25,7 +25,8 @@
 .posts a:hover h2 { color: var(--accent); }
 .posts p { max-width: 40rem; margin: 0 0 .5rem; }
 .brief p { margin: .75rem 0 0; }
-.posts .squares { margin: 1.75rem 0 0; }
+.more { display: inline-block; padding-block: .75rem .25rem; font: 600 1.0625rem/1.5 var(--sans); }
+.posts .squares { margin: 1.25rem 0 0; }
 
 /* The card a day opens: beside that day where the browser can, and otherwise in the middle of the window. */
 .card { width: min(20rem, 100vw - 2.5rem); padding: 1rem 1.25rem 1.25rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink);
