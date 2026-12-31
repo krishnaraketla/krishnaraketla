@@ -59,6 +59,7 @@ thead th { color: var(--soft); font-weight: 500; }
 
 /* Test results: a square for each test, filled by the share of its runs that passed. */
 .squares { margin: 2.5rem 0 3rem; padding: clamp(1rem, 3vw, 2rem); border-radius: 6px; background: var(--panel); }
+.squares + .squares { margin-top: -2.25rem; }  /* a before and an after sit together */
 .squares .wide { margin: 0; }
 .squares th, .squares td { border: 0; padding: .5rem 1rem .5rem 0; }
 .squares tbody th { width: 9.5rem; font-weight: 500; }

@@ -1,0 +1,12 @@
+/* What sits beside the posts or a post. When there is no room beside, it drops down from a button in the top bar. */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 3rem 4.5rem; align-items: start; }
+.opener { display: none; }
+.side { display: block; position: sticky; inset: 6.5rem auto auto; width: auto; margin: 0; padding: 0; border: 0; background: var(--ground); color: var(--ink); overflow: visible; font: 400 1rem/1.45 var(--sans); }
+
+@media (max-width: 54rem) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .opener { display: block; }
+  .side { display: none; position: fixed; inset: var(--bar) 0 auto; padding: 1.25rem max(1.25rem, (100% - 24rem) / 2) 1.5rem; border-bottom: 1px solid var(--line); }
+  .side:popover-open { display: block; }
+  .side::backdrop { inset: var(--bar) 0 0; background: rgb(0 0 0 / .4); }
+}

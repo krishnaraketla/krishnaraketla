@@ -1,9 +1,6 @@
 /* The front page: the posts, and the calendar beside them. */
-.home { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 3rem 4.5rem; align-items: start; overflow-anchor: none; }
+.home { overflow-anchor: none; }
 .home h1 { grid-column: 1 / -1; }
-/* Beside the posts when there is room. When there is not, it drops down from a button in the top bar. */
-.dates { display: none; }
-.calendar { display: block; position: sticky; inset: 6.5rem auto auto; width: auto; margin: 0; padding: 0; border: 0; background: var(--ground); color: var(--ink); overflow: visible; font: 400 1rem/1.45 var(--sans); }
 .calendar caption { padding-bottom: .5rem; font-weight: 700; text-align: left; }
 .calendar th, .calendar td { width: calc(100% / 7); padding: 0; border: 0; color: var(--soft); line-height: 2.125rem; text-align: center; }
 .calendar td button { display: block; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: 3px; background: var(--fill); color: #12110e; font-weight: 700; }
@@ -36,13 +33,6 @@
 .card h3 { margin: 0 0 .5rem; font: 700 1.1875rem/1.25 var(--sans); }
 .card a + h3 { margin-top: 1.25rem; }
 
-@media (max-width: 54rem) {
-  .home { grid-template-columns: minmax(0, 1fr); }
-  .dates { display: block; }
-  .calendar { display: none; position: fixed; inset: var(--bar) 0 auto; padding: 1.25rem max(1.25rem, (100% - 24rem) / 2) 1.5rem; border-bottom: 1px solid var(--line); }
-  .calendar:popover-open { display: block; }
-  .calendar::backdrop { inset: var(--bar) 0 0; background: rgb(0 0 0 / .4); }
-}
 /* On a phone the results go four across and small, so an open post fits the screen. */
 @media (max-width: 44rem) {
   .posts .squares tbody tr { grid-template-columns: repeat(4, 1fr); padding-block: .25rem; }

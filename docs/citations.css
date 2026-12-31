@@ -1,0 +1,5 @@
+/* The numbers beside cited links, and where each source is used. */
+sup { font: 500 .6875em/0 var(--sans); }
+sup a { padding: .25em .2em; }
+[id^="source-"] small { display: block; color: var(--soft); font: 400 .9375rem/1.45 var(--sans); }
+[id^="source-"]:target, sup:target { background: color-mix(in srgb, var(--fill) 22%, transparent); border-radius: 3px; }

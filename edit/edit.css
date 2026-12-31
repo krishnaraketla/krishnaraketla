@@ -1,0 +1,8 @@
+/* Edit mode only. None of this is published. */
+.note { position: fixed; z-index: 3; right: 1.25rem; bottom: 1rem; margin: 0; padding: .375rem .875rem; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); font: 500 .9375rem/1.4 var(--sans); }
+.editable { cursor: text; border-radius: 3px; }
+.editable:hover, .editable:focus-visible { outline: 1px dashed var(--accent); outline-offset: 6px; }
+.editor { max-width: none; margin-bottom: 1.5rem; font: 400 1rem/1.5 var(--sans); }
+.editor textarea { display: block; width: 100%; min-height: 4rem; field-sizing: content; padding: .75rem; border: 1px solid var(--accent); border-radius: 4px; background: var(--panel); color: inherit; font: inherit; resize: vertical; }
+.editor div { display: flex; align-items: center; gap: .5rem; margin-top: .5rem; }
+.editor output { color: var(--accent); }

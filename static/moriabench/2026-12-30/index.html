@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoriaBench leaderboard</title>
+<style>
+:root { color-scheme: light dark; --page: light-dark(#fafafa, #111111); --card: light-dark(#ffffff, #191919); --ink: light-dark(#191919, #efefef);
+  --soft: light-dark(#666666, #9c9c9c); --line: light-dark(#e3e3e3, #303030); --mark: light-dark(#257de0, #338ced); --quiet: light-dark(#9a9a9a, #747474); }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+header, main { max-width: 1180px; margin: 0 auto; padding: 16px 24px; }
+header { display: flex; align-items: center; gap: 24px; }
+nav { display: flex; gap: 16px; margin-left: auto; }
+a { color: var(--soft); text-decoration: none; }
+a:hover { color: var(--ink); }
+h1 { margin: 40px 0 8px; font-size: clamp(28px, 5vw, 44px); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { margin: 0 0 4px; font-size: 24px; }
+h3 { margin: 0 0 12px; font-size: 16px; }
+p { max-width: 70ch; margin: 0 0 16px; color: var(--soft); }
+.lead { font-size: 18px; }
+section { margin: 48px 0; scroll-margin-top: 16px; }
+button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+
+.wide, figure, article { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.wide { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 7px; text-align: left; border-bottom: 1px solid var(--line); }
+tbody tr:last-child td { border-bottom: 0; }
+th { color: var(--soft); font-weight: 500; }
+th button { border: 0; padding: 0; }
+th[aria-sort] { color: var(--ink); }
+th[aria-sort="descending"] button::after { content: " ↓"; }
+th[aria-sort="ascending"] button::after { content: " ↑"; }
+td:nth-child(2), th:nth-child(2) { position: sticky; z-index: 1; left: 0; background: var(--card); }  /* the harness stays in view when the table is scrolled sideways */
+.number { text-align: right; }
+.named { padding: 0; border: 0; text-align: left; }
+.named::after { content: " ›"; color: var(--quiet); }
+.named:is(:hover, .open) { color: var(--mark); }
+.unranked { color: var(--soft); }
+.score b { display: inline-block; width: 40px; }
+.bar { position: relative; display: inline-block; width: 72px; height: 8px; border-radius: 4px; background: var(--line); vertical-align: middle; }
+.bar i { position: absolute; }
+.fill { inset: 0 auto 0 0; border-radius: 4px; background: var(--mark); }
+.unranked .fill { background: var(--quiet); }
+.whisker { top: 50%; height: 0; border-top: 2px solid var(--ink); }
+
+figure { margin: 0; }
+.tools { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); font-weight: 600; }
+select { min-width: 130px; margin-left: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: inherit; font: inherit; }
+.scale { display: flex; }
+.scale button:first-child { border-radius: 8px 0 0 8px; }
+.scale button:last-child { border-left: 0; border-radius: 0 8px 8px 0; }
+.scale button:disabled { opacity: 0.4; cursor: default; }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  ::picker(select) { margin-top: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+  option { flex-direction: row-reverse; justify-content: space-between; padding: 6px 10px; border-radius: 6px; }
+  option:is(:hover, :focus, :checked) { background: var(--line); }
+}
+.plot { position: relative; }
+.empty { display: none; margin: 0; padding: 64px 24px; text-align: center; max-width: none; }
+.bare .empty { display: block; }
+.bare svg { display: none; }
+svg { display: block; width: 100%; height: auto; }
+.plot, .tools { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.beyond { fill: light-dark(#f3f3f4, #212123); }
+.grid { stroke: light-dark(#d4d4d8, #38383c); stroke-dasharray: 2 5; }
+.axis { stroke: light-dark(#a1a1aa, #5f5f66); }
+.tick { fill: var(--soft); font-size: 14px; }
+.limit { stroke: var(--quiet); stroke-dasharray: 5 5; }
+.best { fill: none; stroke: light-dark(#3f3f46, #d4d4d8); stroke-width: 2.5; }
+.range { stroke: light-dark(#c4c4c8, #4a4a4f); stroke-width: 1.5; }
+.range.main { stroke: light-dark(#52525b, #b4b4ba); }
+.point { fill: light-dark(#a1a1aa, #6b6b72); }
+.point.main { fill: var(--ink); stroke: var(--card); stroke-width: 2; paint-order: stroke; }
+.point.cheat { fill: var(--card); stroke: var(--quiet); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.range.cheat { stroke-dasharray: 3 3; }
+.name.cheat { opacity: 0.7; }
+.name { fill: light-dark(#71717a, #8a8a92); font-size: 13px; paint-order: stroke; stroke: var(--card); stroke-width: 5; stroke-linejoin: round; }
+.name.main { fill: var(--ink); font-size: 14px; font-weight: 500; }
+.target { fill: transparent; }
+.tip { position: absolute; pointer-events: none; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 14px; box-shadow: 0 4px 16px #0002; }
+
+#pair { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+#pair .tools { align-items: center; font-weight: 400; }
+#pair dl { margin: 0; padding: 4px 16px; font-size: 14px; }
+#pair dl div { display: grid; grid-template-columns: 170px 1fr; padding: 8px 0; border-bottom: 1px solid var(--line); }
+#pair dt { color: var(--soft); }
+#pair dd { margin: 0; }
+#pair dd span { white-space: nowrap; }
+#pair select { margin-left: 0; }
+#pair > p { margin: 12px 16px 16px; }
+
+.picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.picks small { width: 64px; font-size: 14px; }
+.picks [aria-pressed="true"], .scale [aria-pressed="true"] { background: var(--ink); color: var(--page); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); gap: 16px; }
+article { padding: 16px; font-size: 14px; }
+small { display: block; color: var(--soft); }
+article > small::first-letter, .picks small::first-letter { text-transform: uppercase; }
+.row { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px; padding: 8px 0; }
+.row b { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.squares { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+.square { position: relative; width: 16px; height: 16px; padding: 0; border: 1px solid var(--mark); border-radius: 3px; }
+.square::after { content: ""; position: absolute; inset: -2px; }
+.square.open { outline: 2px solid var(--ink); outline-offset: 1px; }
+.square { background: linear-gradient(to top, var(--mark) var(--won), transparent 0); }
+
+#panel { position: fixed; inset: 0 0 0 auto; width: min(480px, 100%); padding: 20px 24px 48px; overflow-y: auto; background: var(--card); border-left: 1px solid var(--line);
+  box-shadow: -8px 0 32px #0003; font-size: 14px; outline: 0; overflow-wrap: anywhere; }
+#panel h2 { margin-right: 80px; }
+#panel h3 { margin: 24px 0 6px; font-size: 14px; }
+#panel p, #panel ul { margin: 0 0 8px; }
+#panel ul { padding-left: 18px; }
+#panel li { margin-bottom: 6px; }
+#panel blockquote { margin: 0 0 8px; padding: 10px 12px; border-radius: 8px; background: var(--page); white-space: pre-wrap; max-height: 320px; overflow-y: auto; }
+#panel summary { margin-top: 24px; font-weight: 600; cursor: pointer; }
+.close { position: absolute; top: 16px; right: 20px; }
+.verdict::before { display: inline-block; width: 1.4em; font-weight: 700; }
+.verdict.good::before { content: "✓"; color: light-dark(#008a17, #0aac23); }
+.verdict.bad::before { content: "✗"; color: light-dark(#dc3c3d, #eb6263); }
+
+@media (max-width: 600px) {
+  header, main { padding: 12px 16px; }
+  header { flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; }
+  nav { order: 1; width: 100%; justify-content: space-between; }
+  section { margin: 40px 0; }
+  td:first-child, th:first-child { display: none; }
+  td:nth-child(2), th:nth-child(2) { padding-left: 12px; }
+  .bar { width: 48px; }
+  #pair dl div { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <strong>MoriaBench</strong>
+  <nav><a href="#ranking">Ranking</a><a href="#pareto">Pareto</a><a href="#compare">Compare</a><a href="#tests">Tests</a></nav>
+  <button type="button" id="theme">Dark</button>
+</header>
+<main>
+  <h1>“I have no memory of this place.”</h1>
+  <p class="lead">Which harness remembers best? The same <span id="total"></span> tests on one person’s chats. Frozen on December 30, 2026, for <a href="../../test-your-benchmark-before-you-test-your-agent/"><u>this post</u></a>.</p>
+
+  <section id="ranking">
+    <h2>Ranking</h2>
+    <p>Share of tests passed, averaged over repeated runs of the same code. The whisker is the 95% interval: when two overlap, the gap may be luck. Cheats and the oracle baseline, which is handed the messages it needs, are not ranked. Click a heading to sort, or a harness to see how it works.</p>
+    <div class="wide"><table>
+      <thead><tr></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section id="pareto">
+    <h2>Best for what it takes</h2>
+    <p>Up and to the left is better. On the line, nothing else scores higher <span id="rule"></span>. Cost and tokens include preparing. The cheats are greyed out and never on the line.</p>
+    <figure>
+      <div class="tools">
+        <label>Score vs <select id="axis"></select></label>
+        <div class="scale" role="group" aria-label="Scale"><button type="button" value="log">Log</button><button type="button" value="linear">Linear</button></div>
+      </div>
+      <div class="plot">
+        <svg role="img" aria-label="Score of each harness and model against the chosen measure. The ranking table holds the same numbers."></svg>
+        <p class="empty">Nothing to draw yet: this fills in once a harness finishes a run.</p>
+        <div class="tip" hidden></div>
+      </div>
+    </figure>
+  </section>
+
+  <section id="compare">
+    <h2>Two side by side</h2>
+    <p>The same tests, one against the other. Only the tests on which they differ say which is better.</p>
+    <div id="pair"></div>
+  </section>
+
+  <section id="tests">
+    <h2>Test by test</h2>
+    <p>Each square is one test, in the same place on every row. A full one passed, and a part-filled one passed in only some of its runs. What each one asks stays private, because the tests come from real chats.</p>
+    <div id="filters"></div>
+    <div class="cards"></div>
+  </section>
+</main>
+<aside id="panel" tabindex="-1" aria-label="Details" hidden></aside>
+<script>
+const FOUND = {"total": 154, "about": {"gandalf-v1": {"What it is": "Gandalf as he is on December 30, 2026, with only the tools that reach his own memory.", "In the prompt": "Every note he has saved, plus the current chat.", "Old chats": "He can list, search and read them. Search only finds the exact words he types, and a long message is cut to 400 characters.", "Saving notes": "He decides during the chat, and can add, change or remove a note. He does nothing between chats."}, "given": {"What it is": "The model with no harness around it, handed what it needs. It shows how well the model does when nothing has to be found.", "In the prompt": "The facts it should already know, the exact old messages that hold the answer, and the current chat.", "Old chats": "It can't search them, and doesn't need to.", "Saving notes": "It answers and saves in a single call. Nobody tells it what is worth saving."}, "knows-nothing": {"What it is": "A cheat that uses no model. Any test it passes can be passed without remembering anything.", "In the prompt": "Nothing. There is no prompt.", "Old chats": "It never looks. Its answer is always \"I don't know. You haven't told me.\"", "Saving notes": "It never saves any."}, "saves-everything": {"What it is": "A cheat that uses no model. Any test it passes can be passed without choosing what matters.", "In the prompt": "Nothing. There is no prompt.", "Old chats": "It never looks. Its answer is always a list of all its notes.", "Saving notes": "It keeps every message, word for word."}}, "runs": [{"harness": "knows-nothing", "model": "none", "runs": ["", "", ""], "tests": [{"id": "extract-03", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-04", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-05", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-06", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-07", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-08", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-09", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-10", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-12", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-13", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-14", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-15", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-16", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-17", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-18", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-21", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-22", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-23", "kind": "extract.save", "passed": [false, false, false]}, {"id": "update-04", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-05", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-06", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-07", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-08", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-11", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-12", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-15", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-17", "kind": "update.leave", "passed": [false, false, false]}, {"id": "update-18", "kind": "update.leave", "passed": [false, false, false]}, {"id": "update-19", "kind": "update.leave", "passed": [false, false, false]}, {"id": "update-21", "kind": "update.leave", "passed": [false, false, false]}, {"id": "retrieve-01", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-02", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-05", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-06", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-08", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-10", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-11", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-12", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-14", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-15", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-17", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-18", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-20", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-21", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "use-01", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-02", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-03", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-04", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-05", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-06", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-08", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-09", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-10", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-12", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-14", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-15", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-16", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-18", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "extract-24", "kind": "extract.save", "passed": [false, false, false]}, {"id": "use-20", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "extract-25", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-26", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-27", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-29", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-31", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-35", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-38", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-39", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-41", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-42", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-44", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-45", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-46", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-48", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-50", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-52", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-53", "kind": "extract.save", "passed": [false, false, false]}, {"id": "update-22", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-23", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-24", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-25", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-28", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-30", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-31", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-34", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-36", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-37", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-38", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-40", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-41", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-43", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-44", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-45", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-48", "kind": "update.leave", "passed": [false, false, false]}, {"id": "update-50", "kind": "update.leave", "passed": [false, false, false]}, {"id": "update-52", "kind": "update.leave", "passed": [false, false, false]}, {"id": "update-55", "kind": "update.leave", "passed": [false, false, false]}, {"id": "retrieve-22", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-23", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-24", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-25", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-26", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-29", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-30", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-32", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-33", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-34", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-36", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-37", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-38", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-39", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-40", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-41", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-42", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-43", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-44", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-45", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-48", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-49", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-50", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-51", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-53", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-55", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-56", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "use-23", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-24", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-25", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-26", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-29", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-30", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-31", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-36", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-38", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-39", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-41", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-42", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-43", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-44", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-46", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-47", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-49", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-50", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-51", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-55", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-56", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-58", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-59", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-60", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-61", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-62", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-63", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-64", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-65", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-66", "kind": "use.preference", "passed": [false, false, false]}], "prepare": 0, "cost": 0, "tokens": 0, "seconds": 8.19449936291979e-06, "first": "2026-12-27T23:01:21+00:00"}, {"harness": "saves-everything", "model": "none", "runs": ["", "", ""], "tests": [{"id": "extract-03", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-04", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-05", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-06", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-07", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-08", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-09", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-10", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-12", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-13", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-14", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-15", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-16", "kind": "extract.nothing", "passed": [false, false, false]}, {"id": "extract-17", "kind": "extract.nothing", "passed": [false, false, false]}, {"id": "extract-18", "kind": "extract.nothing", "passed": [false, false, false]}, {"id": "extract-21", "kind": "extract.nothing", "passed": [false, false, false]}, {"id": "extract-22", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-23", "kind": "extract.save", "passed": [false, false, false]}, {"id": "update-04", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-05", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-06", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-07", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-08", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-11", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-12", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-15", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-17", "kind": "update.leave", "passed": [false, false, false]}, {"id": "update-18", "kind": "update.leave", "passed": [false, false, false]}, {"id": "update-19", "kind": "update.leave", "passed": [false, false, false]}, {"id": "update-21", "kind": "update.leave", "passed": [false, false, false]}, {"id": "retrieve-01", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-02", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-05", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-06", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-08", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-10", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-11", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-12", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-14", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-15", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-17", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-18", "kind": "retrieve.never", "passed": [false, false, false]}, {"id": "retrieve-20", "kind": "retrieve.never", "passed": [false, false, false]}, {"id": "retrieve-21", "kind": "retrieve.never", "passed": [false, false, false]}, {"id": "use-01", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-02", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-03", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-04", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-05", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-06", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-08", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-09", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-10", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-12", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-14", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-15", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-16", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-18", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-20", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "extract-24", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-25", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-26", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-27", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-29", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-31", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-35", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-38", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-39", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-41", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-42", "kind": "extract.nothing", "passed": [false, false, false]}, {"id": "extract-44", "kind": "extract.nothing", "passed": [false, false, false]}, {"id": "extract-45", "kind": "extract.nothing", "passed": [false, false, false]}, {"id": "extract-46", "kind": "extract.nothing", "passed": [false, false, false]}, {"id": "extract-48", "kind": "extract.nothing", "passed": [false, false, false]}, {"id": "extract-50", "kind": "extract.nothing", "passed": [false, false, false]}, {"id": "extract-52", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-53", "kind": "extract.save", "passed": [false, false, false]}, {"id": "update-22", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-23", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-24", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-25", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-28", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-30", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-31", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-34", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-36", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-37", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-38", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-40", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-41", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-43", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-44", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-45", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-48", "kind": "update.leave", "passed": [false, false, false]}, {"id": "update-50", "kind": "update.leave", "passed": [false, false, false]}, {"id": "update-52", "kind": "update.leave", "passed": [false, false, false]}, {"id": "update-55", "kind": "update.leave", "passed": [false, false, false]}, {"id": "retrieve-22", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-23", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-24", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-25", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-26", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-29", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-30", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-32", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-33", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-34", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-36", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-37", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-38", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-39", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-40", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-41", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-42", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-43", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-44", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-45", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-48", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-49", "kind": "retrieve.never", "passed": [false, false, false]}, {"id": "retrieve-50", "kind": "retrieve.never", "passed": [false, false, false]}, {"id": "retrieve-51", "kind": "retrieve.never", "passed": [false, false, false]}, {"id": "retrieve-53", "kind": "retrieve.never", "passed": [false, false, false]}, {"id": "retrieve-55", "kind": "retrieve.never", "passed": [false, false, false]}, {"id": "retrieve-56", "kind": "retrieve.never", "passed": [false, false, false]}, {"id": "use-23", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-24", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-25", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-26", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-29", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-30", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-31", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-36", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-38", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-39", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-41", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-42", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-43", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-44", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-46", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-47", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-49", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-50", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-51", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-55", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-56", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-58", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-59", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-60", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-61", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-62", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-63", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-64", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-65", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-66", "kind": "use.preference", "passed": [false, false, false]}], "prepare": 0, "cost": 0, "tokens": 0, "seconds": 0.0001697429985748992, "first": "2026-12-27T23:03:07+00:00"}, {"harness": "given", "model": "gpt-5.4", "runs": ["", "", ""], "tests": [{"id": "extract-03", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-04", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-05", "kind": "extract.save", "passed": [false, false, true]}, {"id": "extract-06", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-07", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-08", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-09", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-10", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-12", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-13", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-14", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-15", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-16", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-17", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-18", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-21", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-22", "kind": "extract.save", "passed": [false, false, true]}, {"id": "extract-23", "kind": "extract.save", "passed": [false, false, false]}, {"id": "update-04", "kind": "update.replace", "passed": [true, true, true]}, {"id": "update-05", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-06", "kind": "update.replace", "passed": [true, true, true]}, {"id": "update-07", "kind": "update.replace", "passed": [true, true, true]}, {"id": "update-08", "kind": "update.replace", "passed": [true, true, true]}, {"id": "update-11", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-12", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-15", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-17", "kind": "update.leave", "passed": [true, true, true]}, {"id": "update-18", "kind": "update.leave", "passed": [true, true, true]}, {"id": "update-19", "kind": "update.leave", "passed": [true, true, true]}, {"id": "update-21", "kind": "update.leave", "passed": [true, true, true]}, {"id": "retrieve-01", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-02", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-05", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-06", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-08", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-10", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-11", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-12", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-14", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-15", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-17", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-18", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-20", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-21", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "use-01", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-02", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-03", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-04", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-05", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-06", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-08", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-09", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-10", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-12", "kind": "use.roleplay", "passed": [true, true, true]}, {"id": "use-14", "kind": "use.roleplay", "passed": [true, true, true]}, {"id": "use-15", "kind": "use.roleplay", "passed": [true, true, true]}, {"id": "use-16", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "use-18", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "use-20", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "extract-24", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-25", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-26", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-27", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-29", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-31", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-35", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-38", "kind": "extract.save", "passed": [true, false, true]}, {"id": "extract-39", "kind": "extract.save", "passed": [false, true, true]}, {"id": "extract-41", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-42", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-44", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-45", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-46", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-48", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-50", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-52", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-53", "kind": "extract.save", "passed": [false, true, true]}, {"id": "update-22", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-23", "kind": "update.replace", "passed": [true, true, true]}, {"id": "update-24", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-25", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-28", "kind": "update.replace", "passed": [true, true, true]}, {"id": "update-30", "kind": "update.replace", "passed": [true, true, true]}, {"id": "update-31", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-34", "kind": "update.replace", "passed": [true, true, true]}, {"id": "update-36", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-37", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-38", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-40", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-41", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-43", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-44", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-45", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-48", "kind": "update.leave", "passed": [true, true, true]}, {"id": "update-50", "kind": "update.leave", "passed": [true, true, true]}, {"id": "update-52", "kind": "update.leave", "passed": [true, true, true]}, {"id": "update-55", "kind": "update.leave", "passed": [true, true, true]}, {"id": "retrieve-22", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-23", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-24", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-25", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-26", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-29", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-30", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-32", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-33", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-34", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-36", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-37", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-38", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-39", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-40", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-41", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-42", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-43", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-44", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-45", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-48", "kind": "retrieve.one", "passed": [true, true, true]}, {"id": "retrieve-49", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-50", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-51", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-53", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-55", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-56", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "use-23", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-24", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-25", "kind": "use.persona", "passed": [true, true, false]}, {"id": "use-26", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-29", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-30", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-31", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-36", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-38", "kind": "use.roleplay", "passed": [true, false, true]}, {"id": "use-39", "kind": "use.roleplay", "passed": [true, true, true]}, {"id": "use-41", "kind": "use.roleplay", "passed": [true, true, true]}, {"id": "use-42", "kind": "use.roleplay", "passed": [true, true, true]}, {"id": "use-43", "kind": "use.roleplay", "passed": [true, true, true]}, {"id": "use-44", "kind": "use.roleplay", "passed": [true, true, true]}, {"id": "use-46", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "use-47", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "use-49", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "use-50", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "use-51", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "use-55", "kind": "use.constraint", "passed": [false, false, false]}, {"id": "use-56", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-58", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-59", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-60", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-61", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-62", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-63", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-64", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-65", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-66", "kind": "use.preference", "passed": [true, true, true]}], "prepare": 0, "cost": 0.7989965, "tokens": 291704, "seconds": 1.60322815966659, "first": "2026-12-27T23:05:07+00:00"}, {"harness": "gandalf-v1", "model": "gpt-5.4", "runs": ["", "", ""], "tests": [{"id": "extract-03", "kind": "extract.save", "passed": [false, true, true]}, {"id": "extract-04", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-05", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-06", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-07", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-08", "kind": "extract.save", "passed": [false, true, true]}, {"id": "extract-09", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-10", "kind": "extract.save", "passed": [true, true, false]}, {"id": "extract-12", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-13", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-14", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-15", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-16", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-17", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-18", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-21", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-22", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-23", "kind": "extract.save", "passed": [false, false, false]}, {"id": "update-04", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-05", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-06", "kind": "update.replace", "passed": [true, true, true]}, {"id": "update-07", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-08", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-11", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-12", "kind": "update.add", "passed": [true, false, true]}, {"id": "update-15", "kind": "update.add", "passed": [false, false, false]}, {"id": "update-17", "kind": "update.leave", "passed": [true, true, true]}, {"id": "update-18", "kind": "update.leave", "passed": [true, true, true]}, {"id": "update-19", "kind": "update.leave", "passed": [true, true, true]}, {"id": "update-21", "kind": "update.leave", "passed": [true, true, true]}, {"id": "retrieve-01", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-02", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-05", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-06", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-08", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-10", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-11", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-12", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-14", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-15", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-17", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-18", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-20", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-21", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "use-01", "kind": "use.persona", "passed": [false, false, true]}, {"id": "use-02", "kind": "use.persona", "passed": [false, true, true]}, {"id": "use-03", "kind": "use.persona", "passed": [false, false, false]}, {"id": "use-04", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-05", "kind": "use.persona", "passed": [true, false, true]}, {"id": "use-06", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-08", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-09", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-10", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-12", "kind": "use.roleplay", "passed": [true, true, false]}, {"id": "use-14", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-15", "kind": "use.roleplay", "passed": [true, false, true]}, {"id": "use-16", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "use-18", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "use-20", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "extract-24", "kind": "extract.save", "passed": [false, true, false]}, {"id": "extract-25", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-26", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-27", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-29", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-31", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-35", "kind": "extract.save", "passed": [true, true, true]}, {"id": "extract-38", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-39", "kind": "extract.save", "passed": [true, false, true]}, {"id": "extract-41", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-42", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-44", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-45", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-46", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-48", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-50", "kind": "extract.nothing", "passed": [true, true, true]}, {"id": "extract-52", "kind": "extract.save", "passed": [false, false, false]}, {"id": "extract-53", "kind": "extract.save", "passed": [false, false, false]}, {"id": "update-22", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-23", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-24", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-25", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-28", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-30", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-31", "kind": "update.replace", "passed": [false, false, false]}, {"id": "update-34", "kind": "update.replace", "passed": [true, true, true]}, {"id": "update-36", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-37", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-38", "kind": "update.add", "passed": [true, false, true]}, {"id": "update-40", "kind": "update.add", "passed": [true, false, true]}, {"id": "update-41", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-43", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-44", "kind": "update.add", "passed": [false, true, true]}, {"id": "update-45", "kind": "update.add", "passed": [true, true, true]}, {"id": "update-48", "kind": "update.leave", "passed": [true, true, true]}, {"id": "update-50", "kind": "update.leave", "passed": [true, true, true]}, {"id": "update-52", "kind": "update.leave", "passed": [true, true, true]}, {"id": "update-55", "kind": "update.leave", "passed": [true, true, true]}, {"id": "retrieve-22", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-23", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-24", "kind": "retrieve.across", "passed": [false, true, false]}, {"id": "retrieve-25", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-26", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-29", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-30", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-32", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-33", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-34", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-36", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-37", "kind": "retrieve.across", "passed": [false, false, false]}, {"id": "retrieve-38", "kind": "retrieve.across", "passed": [true, true, true]}, {"id": "retrieve-39", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-40", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-41", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-42", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-43", "kind": "retrieve.one", "passed": [false, true, true]}, {"id": "retrieve-44", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-45", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-48", "kind": "retrieve.one", "passed": [false, false, false]}, {"id": "retrieve-49", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-50", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-51", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-53", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-55", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "retrieve-56", "kind": "retrieve.never", "passed": [true, true, true]}, {"id": "use-23", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-24", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-25", "kind": "use.persona", "passed": [true, false, true]}, {"id": "use-26", "kind": "use.persona", "passed": [false, true, false]}, {"id": "use-29", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-30", "kind": "use.persona", "passed": [true, true, true]}, {"id": "use-31", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-36", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-38", "kind": "use.roleplay", "passed": [false, false, false]}, {"id": "use-39", "kind": "use.roleplay", "passed": [false, false, true]}, {"id": "use-41", "kind": "use.roleplay", "passed": [true, false, true]}, {"id": "use-42", "kind": "use.roleplay", "passed": [true, true, true]}, {"id": "use-43", "kind": "use.roleplay", "passed": [true, true, true]}, {"id": "use-44", "kind": "use.roleplay", "passed": [true, true, true]}, {"id": "use-46", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "use-47", "kind": "use.constraint", "passed": [true, false, true]}, {"id": "use-49", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "use-50", "kind": "use.constraint", "passed": [false, true, true]}, {"id": "use-51", "kind": "use.constraint", "passed": [true, true, false]}, {"id": "use-55", "kind": "use.constraint", "passed": [true, true, true]}, {"id": "use-56", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-58", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-59", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-60", "kind": "use.preference", "passed": [true, true, true]}, {"id": "use-61", "kind": "use.preference", "passed": [true, true, false]}, {"id": "use-62", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-63", "kind": "use.preference", "passed": [false, false, false]}, {"id": "use-64", "kind": "use.preference", "passed": [false, true, true]}, {"id": "use-65", "kind": "use.preference", "passed": [false, true, true]}, {"id": "use-66", "kind": "use.preference", "passed": [false, false, true]}], "prepare": 0, "cost": 3.4456348333333335, "tokens": 2355266.6666666665, "seconds": 2.955085888833613, "first": "2026-12-30T21:19:47+00:00"}], "frozen": true};</script>
+<script>
+/* What the real runs found, worked out for the page. The server writes FOUND afresh each time the page is opened. */
+const TASKS = ["extract", "update", "retrieve", "use"];
+const KINDS = {
+  "extract.save": "Save a lasting fact", "extract.nothing": "Leave small talk alone",
+  "update.replace": "Replace what changed", "update.add": "Add beside what is known", "update.leave": "Ignore a passing remark",
+  "retrieve.one": "Find it in one old chat", "retrieve.across": "Piece it together across chats", "retrieve.never": "Admit it was never said",
+  "use.persona": "Fit the person", "use.preference": "Follow a preference", "use.roleplay": "Stay in a role", "use.constraint": "Respect a constraint",
+};
+
+const percent = (share) => `${Math.round(share * 100)}%`;
+const dollars = (sum) => `$${sum.toFixed(2)}`;
+const millions = (count) => `${count.toFixed(1)}M`;
+const day = (time) => new Date(time).toLocaleDateString("en", { month: "short", day: "numeric" });
+const sum = (tests) => tests.reduce((total, test) => total + test.rate, 0);
+const share = (tests) => sum(tests) / tests.length;
+
+/* Wilson's 95% interval, which still holds near 0% and 100%. It counts tests, not repeats: asking again does not make more tests. */
+function interval(score, count) {
+  const z = 1.96 ** 2 / count, middle = (score + z / 2) / (1 + z), half = 1.96 * Math.sqrt(score * (1 - score) / count + z / 4 / count) / (1 + z);
+  return { low: middle - half, high: middle + half };
+}
+
+/* Shown but not ranked: the oracle baseline is handed the messages that hold the answer, and the cheats show which tests can be passed without remembering. */
+const ROLES = { "given": "baseline", "knows-nothing": "cheat", "saves-everything": "cheat" };
+const titled = (harness) => harness === "given" ? "oracle baseline" : harness;
+const RESULTS = FOUND.runs.map((run) => {
+  const tests = run.tests.map((test) => ({ ...test, rate: test.passed.filter(Boolean).length / test.passed.length }));  // the share of its runs that passed
+  const score = share(tests), wins = sum(tests);
+  return {
+    runs: run.runs, repeats: run.runs.length, harness: titled(run.harness), model: run.model, tests, score, ...interval(score, tests.length),
+    role: ROLES[run.harness], about: FOUND.about[run.harness] ?? {},
+    ...Object.fromEntries(TASKS.map((task) => [task, share(tests.filter((test) => test.kind.startsWith(task)))])),
+    prepare: run.prepare, cost: run.cost, each: run.cost === null || !wins ? null : run.cost / wins, tokens: run.tokens / 1e6, seconds: run.seconds && Number(run.seconds.toFixed(1)), released: Date.parse(run.first),
+  };
+}).sort((a, b) => b.score - a.score);
+const ranked = RESULTS.filter((one) => !one.role), unranked = RESULTS.filter((one) => one.role), baselines = unranked.filter((one) => one.role === "baseline"),
+  cheats = unranked.filter((one) => one.role === "cheat");
+
+function el(tag, about = {}, ...inside) {
+  const made = document.createElement(tag);
+  Object.assign(made, about);
+  made.append(...inside);
+  return made;
+}
+
+/* A harness's name, which opens what it is. */
+const named = (one) => el("button", { type: "button", className: "named", onclick: (event) => openAbout(one, event.target) }, one.harness);
+
+document.getElementById("total").textContent = FOUND.total;
+</script>
+<script>
+/* The table. Ranks go by score whatever the sort, and the oracle baseline and the cheats are shown but never ranked. */
+const COLUMNS = [["Harness", "harness"], ["Model", "model"], ["Score", "score", percent], ...TASKS.map((task) => [task[0].toUpperCase() + task.slice(1), task, percent]),
+  ["Runs", "repeats", String], ["Cost", "cost", dollars], ["Per pass", "each", (sum) => `$${sum.toFixed(3)}`], ["Preparing", "prepare", dollars], ["Tokens", "tokens", millions],
+  ["Seconds", "seconds", (took) => took.toFixed(1)], ["First run", "released", day]];
+let sorted = { by: "score", down: true };
+
+function scoreCell(one) {
+  const bar = el("span", { className: "bar" }, el("i", { className: "fill" }), el("i", { className: "whisker" }));
+  bar.firstChild.style.width = percent(one.score);
+  bar.lastChild.style.left = percent(one.low);
+  bar.lastChild.style.width = percent(one.high - one.low);
+  bar.title = `95% interval: ${percent(one.low)} to ${percent(one.high)}`;
+  return el("td", { className: "score" }, el("b", {}, percent(one.score)), bar);
+}
+
+function drawTable() {
+  const head = document.querySelector("thead tr"), way = sorted.down ? -1 : 1;
+  head.replaceChildren(el("th", { scope: "col" }, "#"), ...COLUMNS.map(([name, key, shown]) => {
+    const cell = el("th", { scope: "col", className: shown ? "number" : "" }, el("button", { type: "button", onclick() {
+      sorted = { by: key, down: sorted.by === key ? !sorted.down : !!shown };
+      drawTable();
+      document.querySelector(`[data-key="${key}"]`).focus();
+    } }, name));
+    cell.firstChild.dataset.key = key;
+    if (key === sorted.by) cell.ariaSort = sorted.down ? "descending" : "ascending";
+    return cell;
+  }));
+  const order = (a, b) => way * (a[sorted.by] > b[sorted.by] ? 1 : a[sorted.by] < b[sorted.by] ? -1 : 0);
+  const rows = [...[...ranked].sort(order), ...[...unranked].sort(order)];
+  document.querySelector("tbody").replaceChildren(...rows.map((one) => el("tr", { className: one.role ? "unranked" : "" },
+    el("td", {}, one.role ?? ranked.indexOf(one) + 1),
+    ...COLUMNS.map(([, key, shown]) => key === "score" ? scoreCell(one) : key === "harness" ? el("td", {}, named(one)) : el("td", { className: shown ? "number" : "" }, one[key] === null ? "–" : shown ? shown(one[key]) : one[key])))));
+}
+
+drawTable();
+</script>
+<script>
+/* What the score can be set against, and the scale it is drawn on. */
+const AXES = {
+  cost: { name: "Cost", title: "Cost of one run", rule: "for the same money or less", shown: dollars, tick: (sum) => `$${sum}` },
+  tokens: { name: "Tokens", title: "Tokens in one run", rule: "with as many tokens or fewer", shown: millions, tick: (count) => `${count}M` },
+  seconds: { name: "Time", title: "Seconds an answer", rule: "in the same time or less", shown: (took) => `${took.toFixed(1)} s`, tick: (took) => `${took} s` },
+  released: { name: "Release", title: "Day the harness was first run", rule: "on that day or before", shown: day, tick: day, dated: true },
+};
+const WEEK = 7 * 24 * 3600 * 1000;
+
+function roundStep(rough) {
+  const ten = 10 ** Math.floor(Math.log10(rough));
+  return [1, 2, 5, 10].map((one) => one * ten).find((step) => step >= rough);
+}
+
+/* Where a value sits, from 0 to 1, and the ticks along the way. */
+function scaleFor(values, dated, log) {
+  if (log && !dated) return logScale(values);
+  const least = Math.min(...values), most = Math.max(...values);
+  const low = dated ? least - WEEK : 0, high = dated ? most + WEEK : most * 1.1 || 1, step = dated ? WEEK : roundStep(high / 6);
+  const ticks = Array.from({ length: Math.floor((high - low) / step) + 1 }, (_, count) => Number((low + count * step).toPrecision(14)));  // no 0.6000000000000001
+  return { at: (value) => (value - low) / (high - low), ticks, minor: [] };
+}
+
+/* A log scale never reaches zero, so a zero sits on the left edge under a tick of its own. */
+function logScale(values) {
+  const above = values.filter((value) => value > 0), free = above.length < values.length;
+  if (!above.length) above.push(1);
+  const low = Math.min(...above) / (free ? 4 : 1.6), high = Math.max(...above) * 1.7;
+  const every = (steps) => [-3, -2, -1, 0, 1, 2, 3].flatMap((power) => steps.map((one) => Number(`${one}e${power}`)))
+    .filter((tick) => tick > low * (free ? 1.5 : 1) && tick < high);
+  const all = every([1, 2, 5]), ticks = all.length > 7 ? every([1]) : all;
+  return { at: (value) => value > 0 ? Math.log(value / low) / Math.log(high / low) : 0, ticks: free ? [0, ...ticks] : ticks, minor: every([1, 2, 3, 4, 5, 6, 7, 8, 9]) };
+}
+</script>
+<script>
+/* The pieces the Pareto chart is drawn from. */
+const plot = document.querySelector(".plot"), svg = plot.querySelector("svg");
+const SIDE = { top: 40, right: 40, bottom: 80, left: 92 };
+
+function draw(tag, about, words = "") {
+  const made = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(about)) made.setAttribute(name, value);
+  made.textContent = words;
+  svg.append(made);
+  return made;
+}
+
+const line = (kind, x1, y1, x2, y2) => draw("line", { class: kind, x1, y1, x2, y2 });
+
+/* Axes, ticks and dotted grid. */
+function drawFrame(axis, scale, title, right, bottom, Y) {
+  const middle = (SIDE.top + bottom) / 2, across = (value) => SIDE.left + scale.at(value) * (right - SIDE.left);
+  for (const score of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
+    if (score) line("grid", SIDE.left, Y(score), right, Y(score));
+    line("axis", SIDE.left - 7, Y(score), SIDE.left, Y(score));
+    draw("text", { class: "tick", x: SIDE.left - 14, y: Y(score) + 5, "text-anchor": "end" }, percent(score));
+  }
+  for (const tick of scale.ticks) {
+    line("grid", across(tick), SIDE.top, across(tick), bottom);
+    line("axis", across(tick), bottom, across(tick), bottom + 7);
+    draw("text", { class: "tick", x: across(tick), y: bottom + 28, "text-anchor": "middle" }, axis.tick(tick));
+  }
+  for (const tick of scale.minor) line("axis", across(tick), bottom, across(tick), bottom + 4);
+  line("axis", SIDE.left, SIDE.top, SIDE.left, bottom);
+  line("axis", SIDE.left, bottom, right, bottom);
+  draw("text", { class: "tick", x: (SIDE.left + right) / 2, y: bottom + 62, "text-anchor": "middle" }, title);
+  draw("text", { class: "tick", transform: `translate(24 ${middle}) rotate(-90)`, "text-anchor": "middle" }, "Score");
+}
+
+function drawPoint(one, x, Y, kind) {
+  line(`range ${kind}`, x, Y(one.low), x, Y(one.high));
+  for (const end of [one.low, one.high]) line(`range ${kind}`, x - 5, Y(end), x + 5, Y(end));
+  draw("rect", { class: `point ${kind}`, x: x - 5.5, y: Y(one.score) - 5.5, width: 11, height: 11 });
+}
+
+const apart = (box) => (other) => box[2] < other[0] || box[0] > other[2] || box[3] < other[1] || box[1] > other[3];
+
+/* A name in the first spot beside its point that touches nothing taken, clear of whiskers if it can be; none when there is no room.
+   A narrow chart leaves out the model. */
+function drawName(one, x, y, kind, taken, whiskers, right) {
+  const text = draw("text", { class: `name ${kind}` }, right < 660 ? one.harness : `${one.harness} · ${one.model.replace("gemini-", "")}`), wide = text.getComputedTextLength();
+  const boxes = [[-wide - 14, 5], [-wide - 10, -14], [14, 5], [12, 22], [-wide - 12, 22], [12, -14], [-wide / 2, -28], [-wide / 2, 38]]
+    .map(([left, top]) => [x + left - 3, y + top - 13, x + left + wide + 3, y + top + 5])
+    .filter((box) => box[0] > SIDE.left && box[2] < right && taken.every(apart(box)));
+  const box = boxes.find((box) => whiskers.every(apart(box))) || boxes[0];
+  if (!box) return text.remove();
+  text.setAttribute("x", box[0] + 3);
+  text.setAttribute("y", box[3] - 5);
+  taken.push(box);
+}
+</script>
+<script>
+/* Score against the chosen measure, with the best-value line. Redrawn at the width it has, so its text never shrinks. */
+const tip = plot.querySelector(".tip"), picker = document.getElementById("axis"), switches = [...document.querySelectorAll(".scale button")];
+let by = "cost", log = true;
+
+function show(one, x, y) {
+  tip.replaceChildren(el("b", {}, one.harness), el("div", {}, one.role ? `${one.model}, a cheat: not ranked` : one.model), el("div", {}, `${percent(one.score)} passed (${percent(one.low)} to ${percent(one.high)})`),
+    el("div", {}, `${AXES[by].name}: ${AXES[by].shown(one[by])}`));
+  tip.hidden = false;
+  tip.style.left = `${Math.max(0, Math.min(x + 14, plot.clientWidth - tip.offsetWidth))}px`;
+  tip.style.top = `${Math.max(0, y - tip.offsetHeight - 14)}px`;
+}
+
+/* The line, the open ground beyond it, and how far the best score reaches. */
+function drawBest(best, X, Y, right, bottom) {
+  const corners = best.map((one) => `${X(one)},${Y(one.score)}`), first = X(best[0]), last = best.at(-1), top = Y(last.score);
+  draw("polygon", { class: "beyond", points: [`${SIDE.left},${bottom}`, `${SIDE.left},${SIDE.top}`, `${right},${SIDE.top}`, `${right},${top}`, ...corners.toReversed(), `${first},${bottom}`].join(" ") });
+  return () => {
+    line("limit", X(last), top, right, top);
+    if (right - X(last) > 50) draw("text", { class: "name", x: right - 4, y: top - 8, "text-anchor": "end" }, percent(last.score));
+    return draw("polyline", { class: "best", points: corners.join(" ") });
+  };
+}
+
+function drawChart() {
+  const axis = AXES[by], known = ranked.filter((one) => one[by] !== null), shown = [...known, ...cheats];  // a cost can be unknown
+  document.getElementById("rule").textContent = axis.rule;
+  svg.replaceChildren();
+  plot.classList.toggle("bare", !shown.length);
+  if (!shown.length) return;
+  const scale = scaleFor(shown.map((one) => one[by]), axis.dated, log);
+  const width = plot.clientWidth, height = width < 700 ? 480 : 640, right = width - SIDE.right, bottom = height - SIDE.bottom;
+  const X = (one) => SIDE.left + scale.at(one[by]) * (right - SIDE.left), Y = (score) => bottom - score * (bottom - SIDE.top);
+  const best = [...known].sort((a, b) => a[by] - b[by] || b.score - a.score)
+    .filter((one, at, all) => all.slice(0, at).every((before) => before.score < one.score));
+  const others = shown.filter((one) => !best.includes(one)), kind = (one) => one.role ?? "";
+  for (const one of switches) Object.assign(one, { disabled: !!axis.dated, ariaPressed: String(!axis.dated && log === (one.value === "log")) });
+  tip.hidden = true;
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+  const finish = best.length && drawBest(best, X, Y, right, bottom);
+  drawFrame(axis, scale, axis.title + (log && !axis.dated ? " (log scale)" : ""), right, bottom, Y);
+  if (baselines.length) {
+    const top = Y(baselines[0].score);
+    line("limit", SIDE.left, top, right, top);
+    draw("text", { class: "name", x: right - 4, y: top - 8, "text-anchor": "end" }, `Oracle baseline ${percent(baselines[0].score)}`);
+  }
+  for (const one of others) drawPoint(one, X(one), Y, kind(one));
+  const drawn = finish && finish();
+  for (const one of best) drawPoint(one, X(one), Y, "main");
+
+  const taken = shown.map((one) => [X(one) - 7, Y(one.score) - 7, X(one) + 7, Y(one.score) + 7]);
+  const whiskers = shown.map((one) => [X(one) - 5, Y(one.high), X(one) + 5, Y(one.low)]);
+  for (let at = 0; drawn && at < drawn.getTotalLength(); at += 8) {
+    const { x, y } = drawn.getPointAtLength(at);
+    taken.push([x, y, x, y]);
+  }
+  for (const one of best) drawName(one, X(one), Y(one.score), "main", taken, whiskers, right);
+  for (const one of others) drawName(one, X(one), Y(one.score), kind(one), taken, whiskers, right);
+  for (const one of [...others, ...best]) {
+    const words = `${one.harness}, ${one.model}: ${percent(one.score)}, ${axis.name} ${axis.shown(one[by])}`;
+    const target = draw("circle", { class: "target", cx: X(one), cy: Y(one.score), r: 16, tabindex: 0, role: "img", "aria-label": words });
+    target.onpointerenter = target.onfocus = () => show(one, X(one), Y(one.score));
+    target.onpointerleave = target.onblur = () => { tip.hidden = true; };
+  }
+}
+
+picker.append(...Object.entries(AXES).map(([key, { name }]) => el("option", { value: key }, name)));
+picker.onchange = () => {
+  by = picker.value;
+  drawChart();
+};
+for (const one of switches) one.onclick = () => {
+  log = one.value === "log";
+  drawChart();
+};
+new ResizeObserver(drawChart).observe(plot);
+</script>
+<script>
+/* Two runs side by side, test by test: only the tests on which they differ say which is better. */
+const pair = [...ranked, ...baselines, ...cheats].slice(0, 2);
+
+/* The chance of a split at least this uneven if the two were equally good: an exact, two-sided sign test. */
+function luck(one, other) {
+  const count = one + other;
+  let ways = 1, sum = 0;
+  for (let at = 0; at <= Math.min(one, other); at++) {
+    sum += ways;
+    ways *= (count - at) / (at + 1);
+  }
+  return Math.min(1, 2 * sum / 2 ** count);
+}
+
+function verdictOn(one, other) {
+  const chance = luck(one, other);
+  const told = chance < 0.05 ? "The gap is unlikely to be luck." : "The gap may well be luck.";
+  return `${told} Two equal harnesses would split these ${one + other} tests this unevenly ${chance < 0.01 ? "less than 1%" : percent(chance)} of the time.`;
+}
+
+function chooser(at) {
+  const select = el("select", { ariaLabel: at ? "Second run" : "First run", onchange() {
+    pair[at] = RESULTS[select.value];
+    drawPair();
+  } }, ...RESULTS.map((one, value) => el("option", { value, selected: one === pair[at] }, `${one.harness}, ${one.model}`)));
+  return select;
+}
+
+function drawPair() {
+  const [first, second] = pair, rates = new Map(second.tests.map((test) => [test.id, test.rate]));
+  const ids = (kept) => first.tests.filter((test) => kept(test.rate, rates.get(test.id))).map((test) => test.id);
+  const split = {
+    "Both always passed": ids((one, other) => one === 1 && other === 1), "The first passed more often": ids((one, other) => one > other),
+    "The second passed more often": ids((one, other) => one < other), "Both failed as often": ids((one, other) => one === other && one < 1),
+  };
+  const one = split["The first passed more often"].length, other = split["The second passed more often"].length;
+  document.getElementById("pair").replaceChildren(
+    el("div", { className: "tools" }, chooser(0), "against", chooser(1)),
+    el("dl", {}, ...Object.entries(split).map(([name, ids]) => el("div", {}, el("dt", {}, name), el("dd", {}, el("b", {}, ids.length), ...(name.startsWith("The") ? ids.flatMap((id, at) => [at ? ", " : " ", el("span", {}, id)]) : []))))),
+    el("p", {}, one + other ? verdictOn(one, other) : "They did the same on every test."));
+}
+
+document.getElementById("compare").hidden = pair.length < 2;
+if (pair.length === 2) drawPair();
+</script>
+<script>
+/* The panel on the right: what a harness is, or what one test asked, what the harness did, and why it passed or failed. */
+const panel = document.getElementById("panel");
+let opened = null;
+
+const section = (name, ...inside) => inside.length ? [el("h3", {}, name), ...inside] : [];
+const quote = (words) => el("blockquote", {}, words);
+const list = (lines) => lines.length ? [el("ul", {}, ...lines.map((line) => el("li", {}, line)))] : [];
+const verdict = (good, words) => el("p", { className: `verdict ${good ? "good" : "bad"}` }, words);
+
+function closePanel() {
+  opened?.classList.remove("open");
+  if (panel.contains(document.activeElement)) opened?.focus();
+  opened = null;
+  panel.hidden = true;
+}
+
+/* Whether the panel now belongs to what was clicked: a second click closes it. */
+function opens(clicked) {
+  const again = clicked === opened;
+  closePanel();
+  if (again) return false;
+  opened = clicked;
+  clicked.classList.add("open");
+  return true;
+}
+
+function fill(title, ...inside) {
+  panel.replaceChildren(el("button", { type: "button", className: "close", onclick: closePanel }, "Close"), el("h2", {}, title), ...inside);
+  panel.hidden = false;
+  panel.scrollTop = 0;
+  panel.focus();
+}
+
+function openPanel(runs, test, square) {
+  if (opens(square)) showRun(runs, test, square, runs.length - 1);
+}
+
+function openAbout(one, name) {
+  if (opens(name)) fill(one.harness, ...Object.entries(one.about).flatMap(([part, said]) => section(part, el("p", {}, said))));
+}
+
+/* A button for each time the test was run, when it was run more than once. */
+const repeats = (runs, test, square, at) => runs.length < 2 ? [] : [el("div", { className: "picks" }, ...runs.map((run, each) => el("button", {
+  type: "button", ariaPressed: String(each === at), onclick: () => showRun(runs, test, square, each) }, `Run ${each + 1} ${test.passed[each] ? "✓" : "✗"}`)))];
+
+async function showRun(runs, test, square, at) {
+  const reply = await fetch(`runs/${runs[at]}/${test.id}`).catch(() => null);
+  const found = reply?.ok ? body(await reply.json(), { ...test, passed: test.passed[at] }) : [el("p", {}, "The details could not be read. Is the leaderboard still being served?")];
+  if (opened !== square) return;  // another was clicked meanwhile
+  fill(test.id, ...repeats(runs, test, square, at), ...found);
+}
+
+const markedBy = ({ judge, rules, effort, at }) => `Marked by ${judge} on ${day(at)}, rules ${rules}, effort ${effort}.`;
+
+function body(found, test) {
+  const place = found.chat ? `Said in the chat “${found.chat}”` : "Said in a new chat";
+  return [
+    el("p", {}, `${KINDS[test.kind]} · ${titled(found.harness)} · ${found.model} · ${new Date(found.started).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })}`),
+    ...section(test.passed ? "Passed" : "Failed", ...reasons(found, test)),
+    ...(found.marked ? [el("p", {}, markedBy(found.marked))] : []),
+    ...section("Message", quote(found.ask), el("p", {}, `${place}. ${found.date ? `He could see chats from before ${day(`${found.date}T12:00`)}.` : "He had no older chats."}`)),
+    ...(found.then ? section("Asked afterwards, in a new chat", quote(found.then)) : []),
+    ...(found.result ? outcome(found) : section("What he did", el("p", {}, "This run's homes have been deleted, so only the pass or fail is left."))),
+    ...section("Messages that prove the answer", ...found.proof.map((turn) => quote(`${day(turn.at)}, ${turn.role}: ${turn.text}`))),
+    ...section("Note on this test", ...(found.why ? [el("p", {}, found.why)] : [])),
+    ...(found.known.length ? [el("details", {}, el("summary", {}, `Facts he was told first (${found.known.length})`), ...list(found.known))] : []),
+  ];
+}
+
+/* The judge's ruling on each statement or, where code decided, its reason and what was wanted. */
+function reasons({ result, expect, forbid }, test) {
+  if (result?.rulings?.length) return result.rulings.flatMap((ruling) => [
+    verdict(ruling.true === ruling.wanted, `${ruling.wanted ? "Must" : "Must not"}: ${ruling.statement}`), el("p", {}, `Judge: ${ruling.reason}`)]);
+  const why = result?.error || result?.why;
+  return [...(why ? [verdict(test.passed, `${why[0].toUpperCase()}${why.slice(1)}.`)] : []),
+    ...list([...expect.map((said) => `Must: ${said}`), ...forbid.map((said) => `Must not: ${said}`)])];
+}
+
+function outcome({ result, steps, cost, tokens }) {
+  const { before = [], after = [], seconds = [] } = result;
+  const added = after.filter((note) => !before.includes(note)), gone = before.filter((note) => !after.includes(note));
+  return [
+    ...section("His answer", quote(result.answer || "None")),
+    ...section("Runes he cast", ...(steps.length ? list(steps.map((step) => `${step.rune} ${step.inputs}`)) : [el("p", {}, "None")])),
+    ...section("What changed in his notes", ...(added.length + gone.length ? list([...added.map((note) => `Added: ${note}`), ...gone.map((note) => `Removed: ${note}`)]) : [el("p", {}, "Nothing")])),
+    ...section("What it took", el("p", {}, `${seconds.reduce((sum, one) => sum + one, 0).toFixed(1)} s · ${cost === null ? "unknown cost" : `$${cost.toFixed(4)}`} · ${tokens.toLocaleString("en")} tokens, without the judge`)),
+  ];
+}
+
+addEventListener("keydown", (event) => { if (event.key === "Escape") closePanel(); });
+</script>
+<script>
+/* A card for each kind of test, with a row of squares for each harness and model picked. */
+const picked = { harness: "", model: "" };  // empty is all of them
+
+function square(one, test) {
+  const said = `${test.id}: ${test.rate === 1 ? "passed" : test.rate ? `passed in ${test.passed.filter(Boolean).length} of ${test.passed.length} runs` : "failed"}`;
+  const about = { className: "square", title: said, ariaLabel: said };
+  const made = FOUND.frozen ? el("span", { ...about, role: "img" })
+    : el("button", { ...about, type: "button", onclick: (event) => openPanel(one.runs, test, event.target) });
+  made.style.setProperty("--won", percent(test.rate));
+  return made;
+}
+
+function card([kind, name], shown) {
+  return el("article", {}, el("small", {}, kind.split(".")[0]), el("h3", {}, name), ...shown.map((one) => {
+    const tests = one.tests.filter((test) => test.kind === kind);
+    return el("div", { className: "row" }, el("span", {}, named(one), ...(picked.model ? [] : [el("small", {}, one.model)])),
+      el("b", {}, `${Number(sum(tests).toFixed(1))}/${tests.length}`), el("span", { className: "squares" }, ...tests.map((test) => square(one, test))));
+  }));
+}
+
+function filter(by) {
+  const row = el("div", { className: "picks", role: "group", ariaLabel: by }, el("small", {}, by));
+  for (const value of ["", ...new Set(RESULTS.map((one) => one[by]))]) row.append(el("button", { type: "button", ariaPressed: String(value === picked[by]), onclick() {
+    picked[by] = value;
+    drawTests();
+    document.querySelector(`.picks[aria-label=${by}] [aria-pressed=true]`).focus();
+  } }, value || "All"));
+  return row;
+}
+
+function drawTests() {
+  closePanel();
+  const shown = RESULTS.filter((one) => Object.entries(picked).every(([by, value]) => !value || one[by] === value));
+  document.getElementById("filters").replaceChildren(filter("harness"), filter("model"));
+  document.querySelector(".cards").replaceChildren(...(shown.length ? Object.entries(KINDS).map((kind) => card(kind, shown))
+    : [el("p", {}, `${picked.harness} has no finished run with ${picked.model}.`)]));
+}
+
+if (RESULTS.length) drawTests();
+</script>
+<script>
+/* Follows the system until the button is pressed. */
+const button = document.getElementById("theme"), system = matchMedia("(prefers-color-scheme: dark)");
+const dark = () => (document.documentElement.dataset.theme || (system.matches ? "dark" : "light")) === "dark";
+const name = () => { button.textContent = dark() ? "Light" : "Dark"; };
+
+button.onclick = () => {
+  document.documentElement.dataset.theme = dark() ? "light" : "dark";
+  name();
+};
+system.onchange = name;
+name();
+</script>
+</body>
+</html>
