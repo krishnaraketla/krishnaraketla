@@ -2,7 +2,8 @@
 # dependencies = ["markdown-it-py"]
 # ///
 """Edit the posts in the browser, on this computer only: uv run edit.py, then open http://127.0.0.1:8741/
-It serves its own copy of the site from a temporary folder. A save changes posts/*.md and builds docs/ again, with nothing of the editor in it."""
+It serves its own copy of the site from a temporary folder. It shows drafts/*.md too, which are never published.
+A save changes the post's file and builds docs/ again, with nothing of the editor in it."""
 
 import json
 import shutil
@@ -23,7 +24,7 @@ build.PAGE = Template(build.PAGE.template.replace("</body>", '<link rel="stylesh
 
 
 def rebuild() -> None:
-    build.main()
+    build.main("drafts")
     shutil.copytree(build.HERE / "edit", build.SITE, dirs_exist_ok=True)
 
 
@@ -69,7 +70,7 @@ class Editor(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=build.SITE)
 
     def post(self) -> Path | None:
-        return next((file for file in (build.HERE / "posts").glob("*.md") if file.stem == self.path.split("/")[1]), None)
+        return next((file for file in build.HERE.glob("*/*.md") if file.stem == self.path.split("/")[1]), None)
 
     def end_headers(self) -> None:
         self.send_header("Cache-Control", "no-store")

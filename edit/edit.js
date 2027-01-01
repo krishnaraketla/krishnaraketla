@@ -46,6 +46,7 @@ function editable(part, page, at, old) {
   part.tabIndex = 0;
   part.onclick = event => {
     if (event.metaKey || event.ctrlKey || !getSelection().isCollapsed) return;  // following a link, or selecting text
+    if (event.target.closest(".play, .swap, .gap") && event.target.closest("button, input")) return;  // playing with it
     event.preventDefault();
     edit(part, page, at, old);
   };

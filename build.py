@@ -10,41 +10,14 @@ from html import escape
 from pathlib import Path
 from string import Template
 
-from markdown_it import MarkdownIt
-
 from citations import cited
 from contents import contents
 from months import months
+from prose import markdown
 
 HERE = Path(__file__).parent
 SITE = HERE / "docs"
 PAGE = Template((HERE / "page.html").read_text())
-
-
-def squares(text: str) -> str:
-    """A figure of test results. The first line names the columns, the next is the caption, and each row is a name with, for each test, how many
-    of three runs passed: "Oracle baseline | 3330 3321"."""
-    head, caption, *rows = text.strip().splitlines()
-    cells = "".join(f'<th scope="col">{escape(name.strip())}</th>' for name in head.split("|"))
-    body = ""
-    for row in rows:
-        name, groups = row.split("|")
-        body += f'<tr><th scope="row">{escape(name.strip())}</th>'
-        for title, group in zip(head.split("|"), groups.split()):
-            passed = f"{sum(map(int, group)) / 3:.1f}".removesuffix(".0")
-            marks = "".join(f'<i class="won{runs}"></i>' for runs in group)
-            body += f'<td><small>{escape(title.strip())}</small><span class="marks" role="img" aria-label="{passed} of {len(group)} passed">{marks}</span><b>{sum(map(int, group)) / 3 / len(group):.0%}</b></td>'
-        body += "</tr>"
-    return f'<figure class="squares"><table><thead><tr><td></td>{cells}</tr></thead><tbody>{body}</tbody></table><figcaption>{escape(caption)}</figcaption></figure>'
-
-
-def fence(self, tokens, at, options, env) -> str:
-    token = tokens[at]
-    return squares(token.content) if token.info == "squares" else f"<pre><code>{escape(token.content)}</code></pre>"
-
-
-markdown = MarkdownIt("commonmark", {"typographer": True}).enable(["table", "smartquotes", "replacements"])
-markdown.add_render_rule("fence", fence)
 
 
 def minutes(html: str) -> int:
@@ -63,6 +36,8 @@ def read(file: Path) -> dict:
     html = cited(html)
     day = date.fromisoformat(post["date"])
     figure = "".join(re.findall(r'<figure class="squares">.*?</figure>', html, re.S)[-1:])
+    if post.get("cover"):
+        figure = f'<img class="cover" src="{escape(post["cover"])}" alt="{escape(post.get("cover_alt", post["title"]))}">'
     opening = "" if figure else re.search(r"<p>.*?</p>", html, re.S)[0]
     return {**post, "slug": file.stem, "html": html, "menu": menu, "figure": figure, "opening": opening, "minutes": minutes(html),
             "day": day, "when": f'<time datetime="{day}">{day:%B} {day.day}, {day.year}</time>'}
@@ -73,16 +48,16 @@ def write(path: Path, root: str, title: str, summary: str, body: str, tools: str
     path.write_text(PAGE.substitute(root=root, title=escape(title), summary=escape(summary), body=body, tools=tools))
 
 
-def main() -> None:
+def main(*folders: str) -> None:
     shutil.rmtree(SITE, ignore_errors=True)
-    posts = sorted((read(file) for file in (HERE / "posts").glob("*.md")), key=lambda post: post["date"], reverse=True)
+    posts = sorted((read(file) for folder in ("posts", *folders) for file in (HERE / folder).glob("*.md")), key=lambda post: post["date"], reverse=True)
     for post in posts:
-        write(SITE / post["slug"] / "index.html", "../", post["title"], post["summary"], f"""<link rel="stylesheet" href="../side.css"><link rel="stylesheet" href="../contents.css"><link rel="stylesheet" href="../citations.css">
+        write(SITE / post["slug"] / "index.html", "../", post["title"], post["summary"], f"""<link rel="stylesheet" href="../side.css"><link rel="stylesheet" href="../contents.css"><link rel="stylesheet" href="../citations.css"><link rel="stylesheet" href="../play.css">
 <div class="split"><article>
 <header><h1>{escape(post["title"])}</h1><p class="about">{post["when"]} · {post["minutes"]} min read</p></header>
 {post["html"]}</article>
 <aside class="contents side" id="contents" popover aria-label="On this page">{post["menu"]}</aside></div>
-<script src="../contents.js"></script>""",
+<script src="../contents.js"></script><script src="../play.js"></script><script src="../luck.js"></script>""",
               '<button class="opener" type="button" popovertarget="contents">Contents</button>')
     entries = "".join(f"""<li><p class="about">{post["when"]} · {post["minutes"]} min read</p>
 <a href="{post["slug"]}/"><h2>{escape(post["title"])}</h2></a>

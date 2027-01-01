@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,7 @@
 <meta name="description" content="Krishna Raketla’s blog.">
 <meta property="og:title" content="Blog · Krishna Raketla">
 <meta property="og:description" content="Krishna Raketla’s blog.">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark light">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&display=swap">
@@ -16,10 +16,18 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to the text</a>
-<nav aria-label="Site"><a href="./">Krishna Raketla</a><button id="theme" type="button" hidden></button></nav>
+<nav aria-label="Site"><a href="./">Krishna Raketla</a><button class="opener" type="button" popovertarget="calendar">Calendar</button><button id="theme" type="button" hidden></button></nav>
 <main id="main">
 <link rel="stylesheet" href="side.css"><link rel="stylesheet" href="home.css">
-<div class="home split"><h1>Blog</h1><p>Nothing here yet.</p></div>
+<div class="home split"><h1>Blog</h1><ol class="posts"><li><p class="about"><time datetime="2026-12-31">December 31, 2026</time> · 10 min read</p>
+<a href="what-makes-a-good-benchmark/"><h2>What makes a good benchmark?</h2></a>
+<div class="brief"><div><p>I built a small benchmark for Gandalf’s memory. What makes a benchmark good, in six simple rules.</p>
+<a class="more" href="what-makes-a-good-benchmark/" aria-label="Read the post: What makes a good benchmark?">Read the post →</a><img class="cover" src="images/what-makes-a-good-benchmark.jpg" alt="A brass compass beside a small grid of gold test squares, some filled and some empty."></div></div></li></ol>
+<aside class="calendar side" id="calendar" popover aria-label="Posts by date"><table><caption>December 2026</caption><thead><tr><th scope="col" abbr="Sun">S</th><th scope="col" abbr="Mon">M</th><th scope="col" abbr="Tue">T</th><th scope="col" abbr="Wed">W</th><th scope="col" abbr="Thu">T</th><th scope="col" abbr="Fri">F</th><th scope="col" abbr="Sat">S</th></tr></thead><tbody><tr><td></td><td></td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr><tr><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td></tr><tr><td>13</td><td>14</td><td>15</td><td>16</td><td>17</td><td>18</td><td>19</td></tr><tr><td>20</td><td>21</td><td>22</td><td>23</td><td>24</td><td>25</td><td>26</td></tr><tr><td>27</td><td>28</td><td>29</td><td>30</td><td><button type="button" popovertarget="day-2026-12-31" aria-label="December 31, show posts">31</button>
+<div class="card" id="day-2026-12-31" popover><p class="about">December 31, 2026</p><h3>What makes a good benchmark?</h3><p>I built a small benchmark for Gandalf’s memory. What makes a benchmark good, in six simple rules.</p>
+<a href="what-makes-a-good-benchmark/" aria-label="Read What makes a good benchmark?">Read the post</a></div></td><td></td><td></td></tr></tbody></table>
+<p hidden><button type="button">Older</button><button type="button">Newer</button></p></aside></div>
+<script src="calendar.js"></script><script src="fold.js"></script>
 </main>
 <script data-goatcounter="https://krishnaraketla.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
