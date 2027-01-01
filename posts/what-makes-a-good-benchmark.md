@@ -1,6 +1,6 @@
 title: What makes a good benchmark?
 date: 2026-12-31
-summary: I built a small benchmark for Gandalf’s memory. What makes a benchmark good, in six simple rules.
+summary: I built a small benchmark for Gandalf’s memory (a personal agent I’m building). What makes a benchmark good, in six simple rules.
 cover: images/what-makes-a-good-benchmark.jpg
 cover_alt: A brass compass beside a small grid of gold test squares, some filled and some empty.
 
@@ -70,7 +70,7 @@ MoriaBench is a benchmark for the memory of a personal agent. It tests the harne
 
 ### The dataset
 
-The tests come from a few weeks of my own conversations with an AI assistant, typos and all. Before using them I masked passwords and other secrets, and took out the conversations I wanted to keep private.
+The tests come from a few weeks of my own conversations with an AI assistant: 158 chats and 3,551 messages. Before using them I masked passwords and other secrets, and took out the conversations I wanted to keep private.
 
 #### Four jobs, borrowed from AlpsBench
 
@@ -247,7 +247,7 @@ You can see every result, and what each run cost, on [the leaderboard as it stoo
 
 A score is the share of tests that passed. When 31 of my 154 tests start passing, the score rises by 20 points.
 
-[MemBench](https://arxiv.org/abs/2506.21605) has 23,166 questions in the four files its authors publish as the full set. I counted them.
+[MemBench](https://arxiv.org/abs/2506.21605) has 23,166 questions in the four files its authors publish as the full set.
 
 ```rise
 MoriaBench 154
