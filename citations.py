@@ -2,7 +2,7 @@
 
 import re
 
-PLACES = re.compile(r'<h[23][^>]*>(?P<title>.*?)</h[23]>|<a href="(?P<url>[^"]+)">(?P<words>.*?)</a>', re.S)
+PLACES = re.compile(r'<h[234][^>]*>(?P<title>.*?)</h[234]>|<a href="(?P<url>[^"]+)">(?P<words>.*?)</a>', re.S)
 ITEM = re.compile(r"<li>(.*?)</li>", re.S)
 
 

@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MoriaBench leaderboard</title>
 <style>
-:root { color-scheme: light dark; --page: light-dark(#fafafa, #111111); --card: light-dark(#ffffff, #191919); --ink: light-dark(#191919, #efefef);
+:root { color-scheme: dark; --page: light-dark(#fafafa, #111111); --card: light-dark(#ffffff, #191919); --ink: light-dark(#191919, #efefef);
   --soft: light-dark(#666666, #9c9c9c); --line: light-dark(#e3e3e3, #303030); --mark: light-dark(#257de0, #338ced); --quiet: light-dark(#9a9a9a, #747474); }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -140,11 +140,11 @@ article > small::first-letter, .picks small::first-letter { text-transform: uppe
 <header>
   <strong>MoriaBench</strong>
   <nav><a href="#ranking">Ranking</a><a href="#pareto">Pareto</a><a href="#compare">Compare</a><a href="#tests">Tests</a></nav>
-  <button type="button" id="theme">Dark</button>
+  <button type="button" id="theme">Light</button>
 </header>
 <main>
   <h1>“I have no memory of this place.”</h1>
-  <p class="lead">Which harness remembers best? The same <span id="total"></span> tests on one person’s chats. Frozen on December 30, 2026, for <a href="../../test-your-benchmark-before-you-test-your-agent/"><u>this post</u></a>.</p>
+  <p class="lead">Which harness remembers best? The same <span id="total"></span> tests on one person’s chats. Frozen on December 30, 2026, for <a href="../../what-makes-a-good-benchmark/"><u>this post</u></a>.</p>
 
   <section id="ranking">
     <h2>Ranking</h2>
@@ -625,16 +625,15 @@ function drawTests() {
 if (RESULTS.length) drawTests();
 </script>
 <script>
-/* Follows the system until the button is pressed. */
-const button = document.getElementById("theme"), system = matchMedia("(prefers-color-scheme: dark)");
-const dark = () => (document.documentElement.dataset.theme || (system.matches ? "dark" : "light")) === "dark";
+/* Dark until the button is pressed. */
+const button = document.getElementById("theme");
+const dark = () => document.documentElement.dataset.theme !== "light";
 const name = () => { button.textContent = dark() ? "Light" : "Dark"; };
 
 button.onclick = () => {
   document.documentElement.dataset.theme = dark() ? "light" : "dark";
   name();
 };
-system.onchange = name;
 name();
 </script>
 </body>

@@ -1,0 +1,179 @@
+/* The parts of a post a reader can play with. */
+.play { margin: 2.5rem 0 3rem; padding: clamp(1rem, 3vw, 2rem); border-radius: 6px; background: var(--panel); font: 400 1.0625rem/1.5 var(--sans); }
+.play p, .play ul { margin: 0; }
+.play .question { margin-bottom: 1.25rem; font-weight: 700; font-size: 1.1875rem; line-height: 1.35; }
+.picks { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.picks button, .gap button { min-height: 2.75rem; padding: .375rem 1rem; border-color: var(--soft); font: 500 1rem/1.4 var(--sans); }
+.play [aria-pressed="true"] { border-color: var(--fill); background: var(--fill); color: #12110e; }
+.play [aria-pressed="true"]:hover:enabled { color: #12110e; }
+.reply { min-height: 1.5em; }
+.play .reply { margin-top: 1rem; }
+
+.play dl, .scenes dl { display: grid; gap: .75rem; margin: 0 0 1.5rem; }
+.play dl:empty, .scenes dl:empty { display: none; }
+.play dl > div, .scenes dl > div { justify-self: start; max-width: 85%; }
+.play dl > .mine, .scenes dl > .mine { justify-self: end; }
+.play dt, .scenes dt { margin-bottom: .125rem; color: var(--soft); font-size: .9375rem; }
+.play .mine dt, .scenes .mine dt { text-align: right; }
+.play dd, .scenes dd { margin: 0; padding: .5rem .875rem; border: 1px solid var(--line); border-radius: 10px; }
+.play .mine dd, .scenes .mine dd { border-color: transparent; background: var(--line); }
+
+/* Four tests, told as the moments they came from. */
+.scenes { display: grid; gap: .85rem; margin: 1.5rem 0 2rem; }
+.scenes article { margin: 0; padding: .85rem 1rem 1rem; border-radius: 6px; background: var(--panel); }
+.scenes .job { margin: 0 0 .55rem; font: 700 1rem/1.3 var(--sans); }
+.scenes dl { gap: .4rem; margin: 0 0 .65rem; font: 400 1rem/1.4 var(--sans); }
+.scenes dt { font-size: .8125rem; }
+.scenes dd { padding: .35rem .65rem; }
+.scenes p { margin: 0 0 .4rem; font-size: 1.0625rem; line-height: 1.4; }
+.scenes .checks { margin: .15rem 0 0; padding: 0; list-style: none; font: 400 .975rem/1.4 var(--sans); }
+.scenes .checks li { display: flex; align-items: flex-start; gap: .55rem; margin: .3rem 0 0; }
+.scenes .checks li::before { content: ""; flex: none; width: .9rem; height: .9rem; margin-top: .2rem; border: 1.5px solid var(--soft); border-radius: 3px; }
+
+/* A figure after a question stays out of sight until the question is answered. */
+@media (scripting: enabled) { .ask:not(.answered) + .squares, .ask:not(.answered) + .squares + .gap { display: none; } }
+@media (scripting: none) { .play [hidden] { display: block; } .picks button, .gap, .search input, .luck { display: none; } }
+
+.swap { max-width: none; margin: 2.5rem 0 3rem; padding: clamp(1rem, 3vw, 2rem); border-radius: 6px; background: var(--panel); }
+.swap .squares { margin: 0 0 1.25rem; padding: 0; }
+.gap { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: -1.75rem 0 3rem; font: 400 1.0625rem/1.5 var(--sans); }
+.swap .picked, .picking .picked { outline: 2px solid var(--ink); outline-offset: -1px; }
+.picking .marks i:not(.picked) { opacity: .35; }
+
+.search input { width: 100%; min-height: 2.75rem; margin-top: .75rem; padding: .5rem .875rem; border: 1px solid var(--soft); border-radius: 4px; background: var(--ground); color: inherit; font: inherit; }
+.search .picks { color: var(--soft); }
+.search .picks button { color: var(--ink); }
+article .search ul { padding: 0; list-style: none; }
+.search li { margin: .75rem 0 0; padding: .5rem .875rem; border-radius: 10px; background: var(--line); }
+.search .found { margin-top: 1rem; }
+
+.plot { position: relative; height: 13rem; margin: 1rem .5rem 0; border-bottom: 1px solid var(--soft); }
+.plot span { position: absolute; inset-block: 0; padding-left: .375rem; border-left: 1px dashed var(--soft); color: var(--soft); font-size: .9375rem; white-space: nowrap; }
+.plot i { position: absolute; bottom: calc(var(--up) * .5rem + 2px); width: .4375rem; height: .4375rem; margin-left: -.21875rem; border-radius: 50%; background: var(--fill); }
+.axis { display: flex; justify-content: space-between; color: var(--soft); font-size: .9375rem; }
+.luck .axis { margin: .25rem 0 1rem; }
+
+/* One test under each name: what is said, what the harness gets, and what the judge is asked. */
+.jobs { padding: clamp(.85rem, 2vw, 1.25rem); }
+.jobs .picks { margin-bottom: .85rem; }
+.jobs .question { margin-bottom: .85rem; font-weight: 400; font-size: 1.0625rem; }
+.jobs .parts { display: grid; grid-template-columns: .85fr 1.15fr; gap: .85rem 1.25rem; align-items: start; }
+.jobs .part { min-width: 0; }
+.jobs .part:first-child { grid-column: 1 / -1; }
+.jobs h4 { margin: 0 0 .45rem; font: 700 .9375rem/1.3 var(--sans); }
+.jobs dl { gap: .4rem; margin-bottom: 0; }
+.jobs dl > div { max-width: 100%; }
+.jobs dt { font-size: .8125rem; }
+.jobs dd { padding: .35rem .65rem; }
+.jobs p { font-size: .975rem; line-height: 1.4; }
+.jobs dl + p, .jobs p + ul, .jobs ul + p { margin-top: .45rem; }
+.jobs li { margin-bottom: .2rem; }
+.jobs ul { font-size: .975rem; }
+article .jobs .checks { padding: 0; list-style: none; }
+.jobs .checks li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .1rem .6rem; margin: .35rem 0 0; padding: .35rem .6rem; border: 1px solid var(--line); border-radius: 8px; font-size: .9375rem; }
+.jobs .checks b { color: var(--accent); font-weight: 500; font-size: .8125rem; white-space: nowrap; }
+@media (max-width: 52rem) {
+  .jobs .parts { grid-template-columns: 1fr; gap: .9rem; }
+  .jobs .part:first-child { grid-column: auto; }
+  .jobs .part + .part { padding-top: .75rem; border-top: 1px solid var(--line); }
+}
+@media (max-width: 28rem) {
+  .jobs .picks { gap: .35rem; }
+  .jobs .picks button { padding-inline: .6rem; }
+}
+
+/* Two made-up agents, and how often each score comes up. Solid bars are scores both of them often get. */
+.spread { margin: 2.5rem 0 3rem; padding: clamp(1rem, 3vw, 2rem); border-radius: 6px; background: var(--panel); font: 400 1.0625rem/1.45 var(--sans); }
+.spread .chances { display: grid; gap: 2rem; }
+.spread .size { margin: 0 0 .75rem; font-weight: 700; }
+.spread .who { margin: .85rem 0 .2rem; font-weight: 700; }
+.spread .who span { color: var(--soft); font-weight: 400; }
+.spread .hill { position: relative; height: 4.5rem; margin: 0 .4rem; border-bottom: 1px solid var(--soft); }
+.spread .hill i { position: absolute; bottom: 0; margin-left: -.2%; border-radius: 1px 1px 0 0; background: color-mix(in srgb, var(--fill) 38%, var(--panel)); }
+.spread .hill i.both { background: var(--fill); }
+.spread .hill b { position: absolute; bottom: -.35rem; width: 1px; height: .7rem; background: var(--ink); }
+.spread .axis { margin: .35rem .4rem 0; }
+.spread .odds { margin: .55rem 0 0; color: var(--soft); }
+.spread figcaption { margin-top: 1.25rem; }
+
+/* Tests that rest on one fact, beside tests taken from different points in the chats. */
+.overlap { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin: 2.5rem 0 3rem; padding: clamp(1rem, 3vw, 2rem); border-radius: 6px; background: var(--panel); font: 400 1.0625rem/1.45 var(--sans); }
+.overlap .group:last-of-type { grid-column: 1 / -1; }
+.overlap .label { margin: 0 0 .75rem; font-weight: 700; }
+.overlap .fact { margin: 0 0 .85rem; padding: .5rem .875rem; border-radius: 10px; background: var(--line); }
+.overlap ul { margin: 0; padding: 0; list-style: none; }
+.overlap li { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: .5rem 1rem; align-items: center; margin: 0; padding: .55rem 0; border-top: 1px solid var(--line); }
+.overlap .group:last-of-type ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; }
+.overlap li b { font-weight: 500; }
+.overlap li i { width: 13px; height: 13px; border-radius: 2px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fill) 55%, transparent); }
+.overlap li i.on { background: var(--fill); box-shadow: none; }
+.overlap .tied li i { box-shadow: inset 0 0 0 1px var(--fill); }
+.overlap figcaption { grid-column: 1 / -1; margin: .25rem 0 0; }
+@media (max-width: 44rem) {
+  .overlap { grid-template-columns: 1fr; }
+  .overlap .group:last-of-type ul { grid-template-columns: 1fr; }
+}
+
+/* Which messages each test rests on. A test is a node. A message is a child. A gold child is shared. */
+.sources { margin: 2.5rem 0 3rem; padding: clamp(1rem, 3vw, 2rem); border-radius: 6px; background: var(--panel); font: 400 1.0625rem/1.45 var(--sans); }
+.sources .summary { margin: 0 0 .75rem; font-weight: 700; }
+.sources .legend { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; margin: 0 0 1.5rem; color: var(--soft); font-size: .9rem; }
+.sources .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.sources .legend i { display: inline-block; }
+.sources .legend .pill { width: 2.2rem; height: .85rem; border: 1px solid var(--line); border-radius: 4px; background: color-mix(in srgb, var(--ground) 70%, var(--panel)); }
+.sources .legend .dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.2px var(--soft); }
+.sources .legend .dot.shared { background: var(--fill); box-shadow: none; }
+.sources .picks { margin: 0 0 1.25rem; }
+.sources .picks button { min-height: 2.75rem; padding: .375rem 1rem; border-color: var(--soft); font: 500 1rem/1.4 var(--sans); }
+.sources [aria-pressed="true"] { border-color: var(--fill); background: var(--fill); color: #12110e; }
+.sources [aria-pressed="true"]:hover:enabled { color: #12110e; }
+.sources .job { margin: 0; }
+.sources .name { margin: 0 0 .75rem; font-weight: 700; }
+.sources .rest { margin: .7rem 0 0; color: var(--soft); font-size: .95rem; }
+.sources .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.sources .pair > div { min-width: 0; }
+.sources .set { margin: 0 0 .55rem; color: var(--soft); }
+.sources .forest { display: flex; flex-wrap: wrap; gap: .45rem .65rem; align-items: flex-start; }
+.sources .more { margin: .7rem 0 0; }
+.sources .more summary { cursor: pointer; color: var(--soft); font-size: .95rem; }
+.sources .more .forest { margin-top: .55rem; }
+.sources .more:not([open]) > .forest { display: none; }
+.sources svg { display: block; overflow: visible; }
+.sources svg.tied { border-radius: 6px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.sources .edge { fill: none; stroke: color-mix(in srgb, var(--ink) 28%, transparent); stroke-width: 1; }
+.sources .edge.shared { stroke: color-mix(in srgb, var(--fill) 80%, var(--ink)); }
+.sources .msg { fill: var(--panel); stroke: var(--soft); stroke-width: 1.2; }
+.sources .msg.shared { fill: var(--fill); stroke: none; }
+.sources .test rect { fill: color-mix(in srgb, var(--ground) 70%, var(--panel)); stroke: var(--line); }
+.sources .test text { fill: var(--ink); font: 500 10.5px/1 var(--sans); text-anchor: middle; }
+@media (max-width: 44rem) {
+  .sources .pair { grid-template-columns: 1fr; }
+}
+@media (scripting: none) {
+  .sources .picks { display: none; }
+  .sources .job[hidden] { display: block; margin-top: 1.75rem; }
+}
+
+/* The same newly passing tests, on a small set and a large one. */
+.rise { margin: 2.5rem 0 3rem; padding: clamp(1rem, 3vw, 2rem); border-radius: 6px; background: var(--panel); font: 400 1.0625rem/1.45 var(--sans); }
+.rise .summary { margin: 0 0 1.5rem; font-weight: 700; }
+.rise .sets { display: grid; gap: 2rem; }
+.rise .name { margin: 0; font-weight: 700; }
+.rise .name span { color: var(--soft); font-weight: 400; }
+.rise .jump { margin: .2rem 0 .75rem; }
+.rise .marks { display: flex; flex-wrap: wrap; gap: 3px; }
+.rise .marks i { width: 11px; height: 11px; border-radius: 2px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fill) 55%, transparent); }
+.rise .marks i.up { background: var(--fill); box-shadow: none; }
+.rise figcaption { margin-top: 1.25rem; }
+
+/* Phone chats: three Marketplace shots in a row, then the easel miss beside its caption. */
+.phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: .75rem; margin: 1.5rem 0 2rem; }
+.phones img { width: 100%; max-width: none; height: auto; }
+.phones.miss { grid-template-columns: minmax(0, 16rem) 1fr; align-items: start; gap: 1.25rem 1.5rem; }
+.phones.miss img { max-width: 16rem; }
+.phones.miss figcaption { margin: 0; max-width: none; color: var(--ink); font: 400 1.1875rem/1.6 var(--serif); }
+@media (max-width: 36rem) {
+  .phones:not(.miss) { grid-template-columns: 1fr; gap: .85rem; }
+  .phones.miss { grid-template-columns: 1fr; }
+  .phones.miss img { max-width: none; }
+}

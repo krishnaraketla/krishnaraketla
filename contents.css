@@ -1,9 +1,48 @@
 /* The menu of headings, with the one being read marked. */
-.contents { max-height: calc(100dvh - 8rem); overflow-y: auto; }
+.contents { max-height: calc(100dvh - 8rem); overflow-y: auto; scrollbar-width: none; }
+.contents::-webkit-scrollbar { display: none; }
+.contents .more-cue { display: none; }
+.contents.more-above .more-above,
+.contents.more-below .more-below {
+  display: block;
+  position: sticky;
+  z-index: 1;
+  height: 2.8rem;
+  pointer-events: none;
+}
+.contents.more-above .more-above {
+  top: 0;
+  margin-bottom: -2.8rem;
+  background: linear-gradient(to top, transparent, var(--ground) 55%);
+}
+.contents.more-below .more-below {
+  bottom: 0;
+  margin-top: -2.8rem;
+  background: linear-gradient(to bottom, transparent, var(--ground) 55%);
+}
+.contents.more-above .more-above::after,
+.contents.more-below .more-below::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: .55rem;
+  height: .55rem;
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+.contents.more-above .more-above::after {
+  top: .5rem;
+  transform: translateX(-50%) rotate(-135deg);
+}
+.contents.more-below .more-below::after {
+  bottom: .5rem;
+  transform: translateX(-50%) rotate(45deg);
+}
 .contents p { margin: 0 0 .5rem; font-weight: 700; }
 .contents ol { margin: 0; padding: 0; list-style: none; }
 .contents li { margin: 0; }
 .contents a { display: block; padding: .25rem 0 .25rem .875rem; border-left: 2px solid var(--line); color: var(--soft); font-size: .9375rem; line-height: 1.35; }
 .contents .h3 a { padding-left: 1.75rem; }
+.contents .h4 a { padding-left: 2.5rem; }
 .contents a:hover { color: var(--ink); }
 .contents a[aria-current] { border-color: var(--fill); color: var(--ink); }

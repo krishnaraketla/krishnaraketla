@@ -1,8 +1,8 @@
-/* Light or dark: the reader's system decides until they press the button, and then their choice is kept. */
-const root = document.documentElement, system = matchMedia("(prefers-color-scheme: dark)");
-const isDark = () => (root.dataset.theme ?? (system.matches ? "dark" : "light")) === "dark";
+/* Dark until the reader presses the button, and then their choice is kept. */
+const root = document.documentElement;
+const isDark = () => root.dataset.theme !== "light";
 
-try { if (localStorage.theme) root.dataset.theme = localStorage.theme; } catch {}  // storage can be blocked
+try { if (localStorage.theme === "light" || localStorage.theme === "dark") root.dataset.theme = localStorage.theme; } catch {}  // storage can be blocked
 
 addEventListener("DOMContentLoaded", () => {
   const button = document.getElementById("theme");
@@ -16,6 +16,5 @@ addEventListener("DOMContentLoaded", () => {
     try { localStorage.theme = root.dataset.theme; } catch {}
     label();
   };
-  system.onchange = label;
   label();
 });
